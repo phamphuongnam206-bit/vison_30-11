@@ -1,0 +1,168 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Web - Mo Universal Monitor",
+      "type": "shell",
+      "command": "/bin/sh MO_WEB_MAC.command",
+      "windows": {
+        "command": "cmd /c 2_MO_WEB_DIEU_KHIEN.bat"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "detail": "Mac: chay may chu localhost + mo Chrome vao universal_monitor.html (ma: 2712). Dung: Ctrl+C trong terminal."
+    },
+    {
+      "label": "STM32 - Nap code / Serial",
+      "type": "process",
+      "command": "${env:HOME}/.platformio/penv/bin/python",
+      "args": [
+        "${workspaceFolder}/tools/stm32.py",
+        "${input:stm32Action}",
+        "${file}"
+      ],
+      "windows": {
+        "command": "${env:USERPROFILE}/.platformio/penv/Scripts/python.exe"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Mo phong - Chay toan bo test",
+      "type": "process",
+      "command": "${env:HOME}/.platformio/penv/bin/python",
+      "args": [
+        "${workspaceFolder}/tools/run_host_tests.py"
+      ],
+      "windows": {
+        "command": "${env:USERPROFILE}/.platformio/penv/Scripts/python.exe"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always"
+      },
+      "problemMatcher": [],
+      "detail": "Bien dich va chay toan bo kiem thu mo phong tren PC."
+    },
+    {
+      "label": "Mo phong - Luu log mau",
+      "type": "process",
+      "command": "${env:HOME}/.platformio/penv/bin/python",
+      "args": [
+        "${workspaceFolder}/tools/run_host_tests.py",
+        "--log",
+        "${workspaceFolder}/logs/sim"
+      ],
+      "windows": {
+        "command": "${env:USERPROFILE}/.platformio/penv/Scripts/python.exe"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "test",
+      "presentation": {
+        "reveal": "always"
+      },
+      "problemMatcher": [],
+      "detail": "Chay mo phong va luu cac log UART mau vao logs/sim."
+    },
+    {
+      "label": "Web - Mo sa ban",
+      "type": "process",
+      "command": "xdg-open",
+      "args": [
+        "${workspaceFolder}/tools/web/sa_ban.html"
+      ],
+      "windows": {
+        "command": "cmd",
+        "args": [
+          "/c",
+          "start",
+          "\"\"",
+          "\"${workspaceFolder}/tools/web/sa_ban.html\""
+        ]
+      },
+      "osx": {
+        "command": "open"
+      },
+      "problemMatcher": [],
+      "detail": "Mo sa ban tren trinh duyet; can Chrome hoac Edge de ket noi cong COM (UART/Bluetooth)."
+    },
+    {
+      "label": "STM32 - Build lo trinh tu dong (test_static_route)",
+      "type": "process",
+      "command": "${env:HOME}/.platformio/penv/bin/pio",
+      "args": [
+        "run",
+        "-e",
+        "test_static_route"
+      ],
+      "windows": {
+        "command": "${env:USERPROFILE}/.platformio/penv/Scripts/pio.exe"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "detail": "Build test_static_route; baud UART = platformio.ini [uart] baud (38400, module BLE)."
+    },
+    {
+      "label": "STM32 - Nap lo trinh tu dong (test_static_route)",
+      "type": "process",
+      "command": "${env:HOME}/.platformio/penv/bin/pio",
+      "args": [
+        "run",
+        "-e",
+        "test_static_route",
+        "-t",
+        "upload"
+      ],
+      "windows": {
+        "command": "${env:USERPROFILE}/.platformio/penv/Scripts/pio.exe"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "detail": "Nap test_static_route qua ST-Link. Firmware khac: chay 1_NAP_CODE_XE.bat (menu)."
+    }
+  ],
+  "inputs": [
+    {
+      "id": "stm32Action",
+      "type": "pickString",
+      "description": "Chon thao tac (firmware theo file .cpp dang mo, mac dinh test_static_route)",
+      "options": [
+        {
+          "label": "1. Nap code",
+          "value": "upload"
+        },
+        {
+          "label": "2. Doc Serial",
+          "value": "monitor"
+        }
+      ],
+      "default": "upload"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+NHUNGPROJECT • UNIVERSAL TELEMETRY V1 • HƯỚNG DẪN NHANH
+
+WINDOWS = VIẾT CODE VÀ NẠP.   MACBOOK = KẾT NỐI KHÔNG DÂY VÀ ĐỌC DỮ LIỆU.
+
+A. NẠP FIRMWARE (WINDOWS)
+1. Cắm ST-Link vào xe, bật nguồn xe.
+2. Nhấp đúp 1_NAP_CODE_XE.bat. Chọn số firmware (1 = lộ trình tự động,
+   2 = lái tay qua Web, 3 = kiểm tra toàn bộ linh kiện, 4–9 = các bài kiểm
+   tra riêng, 10–11 = firmware thi đấu cũ, 12 = LED, 13 = firmware mẫu).
+3. Gõ Y để xác nhận. Cửa sổ báo lần lượt ĐANG BIÊN DỊCH → ĐANG NẠP →
+   THÀNH CÔNG, hoặc THẤT BẠI kèm nguyên nhân cần kiểm tra.
+   Code mới: mở file .cpp trong VS Code, Ctrl+Shift+B → Nap code.
+
+B. ĐỌC DỮ LIỆU (MACBOOK)
+1. Bật Bluetooth của Mac. Đóng ứng dụng điện thoại đang nối với module xe.
+2. Nhấp đúp MO_WEB_MAC.command → Chrome mở Universal Monitor.
+   Giữ cửa sổ Terminal mở trong lúc dùng. macOS hỏi quyền Bluetooth cho
+   Chrome thì chọn Cho phép.
+   (Không mở được .command: mở Terminal, gõ  /bin/sh  rồi kéo file vào, Enter.)
+3. Bấm Kết nối BLE, chọn module của xe.
+   Trong khoảng 2 giây, ô "Đang chạy" ở đầu trang hiện TÊN FILE .cpp mà xe
+   đang chạy (vd test_mpu.cpp), tên firmware, phiên bản, env và baud.
+4. Dashboard, biểu đồ, panel riêng (bản đồ lộ trình, nút lái W/A/S/D,
+   4 cảm biến VL53, nút menu test_all) tự xuất hiện theo firmware.
+   Raw Data Monitor hiện mọi dòng xe gửi: tạm dừng, tìm, lọc, xuất TXT/CSV/JSON.
+5. Đổi firmware trên Windows rồi bật lại xe: KHÔNG cần sửa gì trên Mac.
+   Nếu mất kết nối, trang tự nối lại; hoặc bấm Kết nối lại.
+
+C. MODULE BLUETOOTH VÀ UART
+• Module của xe là loại BLE UART (GATT) → dùng nút Kết nối BLE.
+• Dây: TXD module → PA10, RXD module → PA9, GND chung. Không cắm dây
+  USB–UART vào PA9/PA10 cùng lúc với module.
+• Mọi firmware chạy cùng 38400 baud (platformio.ini, mục [uart]).
+  Dây USB–UART: bấm Kết nối Serial, chọn 38400.
+• Module Bluetooth Classic SPP (không có GATT) không nối được bằng
+  Web Bluetooth: ghép đôi trong Cài đặt rồi dùng Kết nối Serial.
+
+D. CHƯA CÓ SỐ LIỆU?
+• Chỉ thấy "Đang chờ nhận diện…": xe chưa gửi #ID (chưa bật, sai baud,
+  đảo dây TX/RX) hoặc firmware chưa tích hợp Universal Telemetry – dữ liệu
+  thô vẫn hiện trong Raw Data Monitor.
+• Thẻ ghi "không hợp lệ": cảm biến đó chưa đọc được, Web không tự bịa số.
+• Thử giao diện khi chưa bật xe: chọn mục trong danh sách Mô phỏng rồi bấm
+  Mô phỏng (dữ liệu gắn nhãn MÔ PHỎNG).
+
+Tài liệu: README.md, docs/UNIVERSAL_TELEMETRY.md (giao thức, cách thêm
+firmware mới, bảng firmware), docs/BAO_CAO_KIEM_THU.md (kết quả kiểm thử).
