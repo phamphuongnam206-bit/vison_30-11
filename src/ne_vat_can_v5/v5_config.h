@@ -336,6 +336,12 @@ static const float TOF_ZERO_MM[4]   = {25.0f, 25.0f, 25.0f, 25.0f};
 #ifndef NUDGE_ENABLE
 #define NUDGE_ENABLE          1           // V5: BAT (khong dung + ne nhe bang 4 tia: mo phong NO_STOP: cham hop + vung cam 163 -> 129 / 266 luot co sai so; V4 ne cu tat vi flash)
 #endif
+#ifndef NUDGE_IN_VIGIL
+#define NUDGE_IN_VIGIL        0           // 1: cung ne nhe trong vung canh giac (x sa ban >= 900, T12..T17); 0: tat (xe giu dung tuyen, doi tuyen / ne vat la tinh toan rieng)
+#endif
+#ifndef NUDGE_ON_DETOUR
+#define NUDGE_ON_DETOUR       0           // 1: cung ne nhe khi dang chay tuyen du phong R1..R4 (mac dinh TAT: mo phong cho thay lech them lam xe quet T14 / T15)
+#endif
 #ifndef NUDGE_MAX_MM
 #define NUDGE_MAX_MM          20.0f       // lech ngang toi da khoi tuyen (mm)
 #endif
@@ -355,7 +361,10 @@ static const float TOF_ZERO_MM[4]   = {25.0f, 25.0f, 25.0f, 25.0f};
 #define NUDGE_STRAIGHT_FULL_MM 70.0f
 #endif
 #ifndef ZONE_A_TOL_MM
-#define ZONE_A_TOL_MM         90.0f       // V5: vung T1..T13: so do ngan hon du kien toi muc nay van la hop trong map (xe dat lech / hop lech); ngan hon nua = vat la that
+#define ZONE_A_TOL_MM         120.0f      // V5: vung T1..T13: so do ngan hon du kien toi muc nay van la hop trong map (xe dat lech / hop lech); ngan hon nua = vat la that
+#endif
+#ifndef ZONE_A_NEAR_MM
+#define ZONE_A_NEAR_MM        140.0f      // V5: vung T1..T13: diem do cach hop / vung cam / bien san < muc nay cung la hop trong map (hop that lech, xe lech); xa hon moi la vat la
 #endif
 #ifndef ZONE_A_REACTIVE
 #define ZONE_A_REACTIVE       1           // 1: truoc vung canh giac (T1..T13) moi so do coi la hop trong map: chi ne nhe, khong danh gia cung ne / NO_ROOM
@@ -463,6 +472,7 @@ static const float TOF_ZERO_MM[4]   = {25.0f, 25.0f, 25.0f, 25.0f};
 #define NO_STOP               1
 #endif
 #define CREEP_CPS             300.0f      // toc do toi thieu khi bi chan (DECIDE khong con phanh toi 0)
+#define FORCE_MIN_SCORE_MM    30.0f       // chi ne cuong buc khi 1 ben da danh gia thieu khe <= muc nay so voi yeu cau
 #define FORCE_DIST_MM         140.0f      // het cung kha thi ma vat da cach mui <= muc nay: ne cuong buc (cung COMMIT_MM 180: danh gia con thoi gian thu khe nho hon RELAX)
 
 #ifndef LANE_FIT

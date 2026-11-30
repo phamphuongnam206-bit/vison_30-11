@@ -3,8 +3,10 @@
 //   (trai / phai) truoc khi danh lai; vat co trong map (13 hop + 4 vi tri ngau nhien + vung cam) thi khong coi la vat la.
 // Logic: src/ne_vat_can_v5/v5_core.h (+ v5_config.h, v5_map.h, v5_route.h). Ban cu (ne_vat_can.cpp) giu nguyen.
 //
-// LOG_ONLY / AUTO_STEER: GEOM_MEASURED (v5_config.h) = 0 -> LOG_ONLY: xe phanh va DUNG truoc vat, chi ghi phia se ne
-//   (#EVT SIDE_L / SIDE_R, AVOID_PLAN). GEOM_MEASURED = 1 (sau khi DO kich thuoc xe + vi tri VL53) -> AUTO_STEER: tu danh lai.
+// KHONG DUNG (NO_STOP 1, mac dinh V5; yeu cau nguoi dung 2/12): xe CHI dung khi toi dich hoac khi XE LOI (TOF_STALE: 2 tia thang mat mau > TOF_STALE_STOP_MS,
+//   STALL_L / STALL_R: banh co PWM ma khong co xung encoder, lenh SW1 / $STOP). Het cho ne: bo cham (CREEP_CPS) + re ra ben thoang (ESC) + ne cuong buc (FORCED), co the QUET vat.
+//   Env ne_vat_can_v5_giu (NO_STOP=0) = che do GIU xe nhu V4 ne.
+// AUTO_STEER (V4_AUTO_STEER 1, mac dinh): tu danh lai; hinh hoc xe van la so GIA DINH (GEOM_MEASURED 0 -> GEOM_MARGIN_MM cong them khe ho). -DV4_AUTO_STEER=0: LOG_ONLY (chi ghi phia se ne, giu xe).
 //   Moi lan chay xe bao #EVT,<ms>,V5_MODE,<AUTO_STEER|LOG_ONLY|PUSH>.
 // CHE DO DAY TAY (PUSH): motor TAT, nguoi day xe doc lo trinh, V3 chi danh gia + ghi log.
 //   Bat dau: giu SW1 >= 1 s luc READY / STOP (bat dau khi nha), hoac lenh $PUSH. Bam SW1 ngan / $GO = chay that.
@@ -15,7 +17,7 @@
 //   Su kien co diem kem them " @mx;my" = toa do sa ban.
 // Trinh tu: bat nguon, de xe NAM YEN ~1,5 s (LED nhay nhanh: do bias gyro) -> LED nhay cham = SAN SANG.
 // Web: tools/web/xem_xe.html (BLE / COM). #RC 5 lan/giay (dinh dang nhu ne_vat_can). Lenh: $GO, $PUSH, $STOP, $PING, $ID, $GET, $SET, $DEFAULTS, $SPEED.
-// Nap: pio run -e ne_vat_can_v5 -t upload  (LOC bat + dat 0 cam bien o START + bo lai moi); _cd: he so bu CO DINH 1,6; _cu: bo lai cu cua V4 ne (de so sanh / du phong); _thang: khong map, di thang 100 cm roi ne
+// Nap: pio run -e ne_vat_can_v5 -t upload  (LOC bat + dat 0 cam bien o START + bo lai moi); _cd: he so bu CO DINH 1,6; _cu: bo lai cu cua V4 ne (de so sanh / du phong); _giu: che do GIU xe (NO_STOP=0); _thang: khong map, di thang 100 cm roi ne
 #include <Arduino.h>
 #include <Wire.h>
 #include <math.h>

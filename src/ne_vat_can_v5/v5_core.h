@@ -451,7 +451,7 @@ public:
         // ---- V3.2: NE NHE bang 4 tia rieng: vat gan ben TRAI -> lech sang PHAI, ben PHAI -> lech TRAI (2 ben bang nhau = di giua khe)
 #if NUDGE_ENABLE
         if (mode == Mode::Straight) {
-            const float want = (!observe && rt && !closeLatch) ? nudgeWant(now) : 0.0f;
+            const float want = (!observe && rt && !closeLatch && (detCur < 0 || NUDGE_ON_DETOUR) && (!vigil || NUDGE_IN_VIGIL)) ? nudgeWant(now) : 0.0f;   // tuyen du phong va vung canh giac (T14..T17) co khe rieng: khong lech them
             nudge += clampf(want - nudge, -NUDGE_RATE_MMPS * dt, NUDGE_RATE_MMPS * dt);
             yTarget = nudge;
             if (fabsf(nudge) >= NUDGE_LOG_MM && now - nudgeLogAt > 700) {
@@ -606,6 +606,13 @@ private:
         for (int k = 0; k < knownN; ++k) if (rectDist2(x, y, known[k]) < MAP_MARGIN_MM * MAP_MARGIN_MM) return true;
         return false;
     }
+    // V5: diem do cach hop trong map / vung cam / bien san < margin (mm) (vung T1..T13: hop dat lech, xe lech vai chuc mm)
+    bool isKnownNear(float x, float y, float margin) const {
+        if (!hasMap) return false;
+        if (x < ax0 + margin || x > ax1 - margin || y < ay0 + margin || y > ay1 - margin) return true;
+        for (int k = 0; k < knownN; ++k) if (rectDist2(x, y, known[k]) < margin * margin) return true;
+        return false;
+    }
     void toFrenet(float x, float y, float &s, float &d, float &tx, float &ty) const {
         if (!rt) { s = x; d = y; tx = 1; ty = 0; return; }
         rt->frenet(x, y, rt->idx - 5, rt->idx + 45, s, d, tx, ty);
@@ -699,7 +706,7 @@ private:
         // V3.2: T1..T13 (truoc vung canh giac) KHONG co vat la: so do ngan hon map (xe / hop dat lech vai chuc mm) van la hop trong map ->
         // chi NE NHE (nudge), khong danh gia cung ne / giu xe NO_ROOM. Vat la chi xuat hien tu vung canh giac (T14 tro di).
         // V5: chi coi la hop da biet khi so do ngan hon du kien KHONG QUA ZONE_A_TOL_MM (sai so vi tri xe / hop dat lech); vat la THAT giua duong (ngan hon nhieu, hoac khong co hop nao gan) van duoc danh gia + ne
-        if (!vigil && range >= expect - ZONE_A_TOL_MM) lastKnown[i] = true;
+        if (!vigil && (range >= expect - ZONE_A_TOL_MM || isKnownNear(ox + range * ca, oy + range * sa, ZONE_A_NEAR_MM))) lastKnown[i] = true;
 #endif
         if (t.last >= AVOID_CLEAR_TOF[i] || lastKnown[i]) { if (clearCnt[i] < 255) ++clearCnt[i]; } else clearCnt[i] = 0;
         if (lastKnown[i] || t.last > evidenceMax()) { unkRun[i] = 0; farSus[i].on = false; return; }
@@ -1324,22 +1331,21 @@ private:
             if (changed) { lastSig = sig; logSides(); if (mode == Mode::Decide) fmt("DECIDE", "%s v=%ld", decideWhy, lroundf(speed)); }
 #if NO_STOP
             if (!planOnly && autoSteer && !observe && closeEvidence && obsDist <= FORCE_DIST_MM && mode != Mode::Out && mode != Mode::Back) {
-                // V5: het cung ma vat da sat mui: ne CUONG BUC (khong dung xe). Ben chua danh gia duoc (thieu du lieu / cua) coi nhu "chua biet" (-5), tot hon ben da biet la xau; hoa -> uu tien theo hop T, roi luat cu.
-                auto score = [&](const Cand &x) { return x.gU >= 900 ? -5.0f : fminf(x.gU - reqU(), x.gK - knownReq()); };
-                const float sL = score(L), sR = score(R);
-                int fs = fabsf(sL - sR) >= 5 ? (sL > sR ? +1 : -1) : 0;
-#if SIDE_PREF
-                if (!fs) fs = sidePref(p.x + CAR_FRONT_MM + obsDist);
-#endif
-                if (!fs) fs = tieBreak();
-                Cand cf = fs > 0 ? L : R;
-                const float need = fs > 0 ? needL : needR, curveLim = fs > 0 ? curveL : curveR;
-                if (cf.lane < 60) cf.lane = fmaxf(need + 20, 70.0f);
-                cf.lane = fminf(cf.lane, fmaxf(curveLim, 60.0f));
-                fmt("FORCED", "%c w=%ld d=%ld sL=%ld sR=%ld", fs > 0 ? 'L' : 'R', lroundf(cf.lane), lroundf(obsDist), lroundf(fmaxf(sL, -99)), lroundf(fmaxf(sR, -99)));
-                earlyWhy = ""; decideWhy = "";
-                beginAvoid(p, fs, cf, now);
-                return;
+                // V5: het cung kha thi, vat da sat mui: ne CUONG BUC CHI KHI co it nhat 1 ben DA DANH GIA va gan kha thi (khe >= -FORCE_MIN_SCORE_MM so voi yeu cau). Ca 2 ben khong co du lieu / cua
+                // (hanh lang hep, tuyen du phong) -> KHONG ne cuong buc (lan rong ~190 mm trong hanh lang 200 mm = cham hop): xe bo cham + ESC quay ra ben thoang va di tiep theo tuyen.
+                auto evald = [](const Cand &x) { return x.gU < 900 && x.gK < 900; };
+                auto score = [&](const Cand &x) { return fminf(x.gU - reqU(), x.gK - knownReq()); };
+                const float sL = evald(L) ? score(L) : -1e9f, sR = evald(R) ? score(R) : -1e9f;
+                const int fs = fmaxf(sL, sR) >= -FORCE_MIN_SCORE_MM ? (sL >= sR ? +1 : -1) : 0;
+                if (fs) {
+                    Cand cf = fs > 0 ? L : R;
+                    const float need = fs > 0 ? needL : needR;
+                    cf.lane = fminf(fmaxf(cf.lane, need + 15), need + 60);
+                    fmt("FORCED", "%c w=%ld d=%ld sL=%ld sR=%ld", fs > 0 ? 'L' : 'R', lroundf(cf.lane), lroundf(obsDist), lroundf(fmaxf(sL, -99)), lroundf(fmaxf(sR, -99)));
+                    earlyWhy = ""; decideWhy = "";
+                    beginAvoid(p, fs, cf, now);
+                    return;
+                }
             }
 #endif
             return;   // chua toi moc phanh: bam tuyen, danh gia lai; toi moc: step() vao DECIDE

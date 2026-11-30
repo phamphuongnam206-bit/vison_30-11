@@ -5,6 +5,11 @@ Dung:
     python tools/route_tool.py <log.txt>                 # doc, lam muot, cat duoi, kiem khe, tinh uu tien ne, IN BAO CAO (khong ghi file)
     python tools/route_tool.py <log.txt> --write         # ghi src/ne_vat_can_v5/v5_route.h (backup: v5_route.h.bak)
     python tools/route_tool.py <log.txt> --gap 30 --maxd 45 --write
+    python tools/route_tool.py <log.txt> --gap 28 --write --all   # ghi CUNG lo trinh vao V1, V2, V3, V4, V4 tich hop ne, V5 (chi file lo trinh, khong dung logic ban cu)
+    python tools/route_tool.py --archive TEN                       # CHI luu map dang dung vao docs/TEN/ (lo trinh moi ban, tuyen du phong, map_config.h)
+    python tools/route_tool.py --restore docs/TEN                  # khoi phuc map da luu (map dang dung duoc luu truoc vao docs/map_truoc_khoi_phuc_*)
+    python tools/route_tool.py --list                              # cac map da luu
+CHI ghi map MOI khi nguoi dung noi ro "day la map moi"; --write tu dong luu MAP CU vao docs/map_cu_<ngay_gio>/ (hoac --name TEN) truoc khi ghi (--no-archive: khong luu, khong khuyen).
 Log: dong "#MAPPT,i,x,y,huong" (do_map: tot nhat) hoac dong "#RC,ms,mode,X,Y,..." (day tay khi dang READY / PUSH; chi lay dong co chuyen dong).
 Cac buoc:
   1. doc diem (x, y sa ban mm), bo diem dung yen / lap, doi huong di den dich;
@@ -234,11 +239,91 @@ def min_radius(P):
     return best
 
 
-def render(P, pref, srcname, notes):
+# Moi phien ban firmware dung CUNG 1 lo trinh (du lieu san), chi khac ten thu muc / tien to file / co bang SIDE_PREF hay khong.
+# Logic dieu khien cua ban cu KHONG doi; chi file lo trinh (du lieu). Theo yeu cau nguoi dung 2/12: ket qua chay map that ap dung cho TAT CA cac ban.
+# (thu muc trong src/, file lo trinh tinh tu src/, dinh dang diem, co bang SIDE_PREF, nhan). V1 / V2 dung diem float, V3+ dung int16.
+TARGETS = (("ne_vat_can", "ne_vat_can_route.h", "float", False, "V1 (ne_vat_can)"),
+           ("ne_vat_can_v2", "ne_vat_can_v2/v2_route.h", "float", False, "V2"),
+           ("ne_vat_can_v3", "ne_vat_can_v3/v3_route.h", "int16", False, "V3"),
+           ("ne_vat_can_v4", "ne_vat_can_v4/v4_route.h", "int16", False, "V4"),
+           ("ne_vat_can_v4_tich_hop_ne", "ne_vat_can_v4_tich_hop_ne/v4_route.h", "int16", True, "V4 tich hop ne"),
+           ("ne_vat_can_v5", "ne_vat_can_v5/v5_route.h", "int16", True, "V5"))
+
+
+def render_float(P, srcname, notes, label):
+    lines = ["#pragma once",
+             "// Lo trinh cho ne_vat_can %s (ROUTE_ENABLE = 1): diem (x, y) mm tren he toa do sa ban cua xe (START 300, -65, huong 90 do = len). Diem dau = START." % label,
+             "// SINH TU DONG boi tools/route_tool.py (%s) tu log day tay '%s'. Khong sua tay: sua log / tham so roi chay lai cong cu." % (datetime.date.today().isoformat(), srcname)]
+    for n in notes:
+        lines.append("// " + n)
+    lines.append("static const float ROUTE_POINTS[][2] = {")
+    pts = ["{%.1ff, %.1ff}" % (x, y) for x, y in P]
+    lines.append("    " + pts[0] + ",   // START")
+    rest = pts[1:]
+    for i in range(0, len(rest), 5):
+        lines.append("    " + ", ".join(rest[i:i + 5]) + ("," if i + 5 < len(rest) else ""))
+    lines.append("};")
+    lines.append("static const int ROUTE_POINT_COUNT = int(sizeof(ROUTE_POINTS) / sizeof(ROUTE_POINTS[0]));")
+    lines.append("")
+    return "\n".join(lines)
+
+
+# ---- LUU / KHOI PHUC MAP CU: moi lan ghi map MOI, map dang dung (lo trinh + tuyen du phong + vi tri hop) duoc chep vao docs/<ten>/ de khoi phuc
+def archive_files():
+    """Cac file du lieu san hien tai (duong dan tuong doi ROOT): lo trinh cua moi ban, v*_map.h / v*_detour.h cung thu muc, include/map_config.h."""
+    out = []
+    for tdir, rel, fmt, with_pref, label in TARGETS:
+        route = ROOT / "src" / rel
+        if route.exists():
+            out.append(route)
+        if "/" in rel:
+            for pat in ("*_map.h", "*_detour.h"):
+                out.extend(sorted(route.parent.glob(pat)))
+    if MAPCFG.exists():
+        out.append(MAPCFG)
+    return out
+
+
+def archive_current(name, why):
+    dst = ROOT / "docs" / name
+    if dst.exists() and any(dst.iterdir()):
+        sys.exit("Thu muc luu da co: %s (dung --name khac)" % dst.relative_to(ROOT))
+    copied = []
+    for f in archive_files():
+        rel = f.relative_to(ROOT)
+        (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(f, dst / rel)
+        copied.append(str(rel).replace("\\", "/"))
+    (dst / "README.md").write_text(
+        "# Map dang dung (luu lai: %s)\n\n"
+        "Luu luc %s boi `tools/route_tool.py`. Gom lo trinh cua cac ban V1 / V2 / V3 / V4 / V4 tich hop ne / V5, `*_map.h`, `*_detour.h` (tuyen du phong) va `include/map_config.h` (vi tri hop sa ban).\n\n"
+        "Khoi phuc (ghi de len cay hien tai; map dang dung se duoc luu lai truoc): `python tools/route_tool.py --restore docs/%s`\n\n"
+        "File:\n%s\n" % (why, datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), name, "\n".join("- `%s`" % c for c in copied)), encoding="utf-8")
+    print("Da luu map hien tai (%d file) vao %s" % (len(copied), dst.relative_to(ROOT)))
+
+
+def restore_map(src_dir):
+    src = Path(src_dir)
+    if not src.is_absolute():
+        src = ROOT / src
+    if not src.is_dir():
+        sys.exit("Khong co thu muc luu: %s" % src)
+    files = [f for f in src.rglob("*") if f.is_file() and f.name != "README.md" and f.relative_to(src).parts[0] in ("src", "include")]
+    if not files:
+        sys.exit("Thu muc %s khong co file du lieu san (src/ hoac include/)" % src)
+    archive_current("map_truoc_khoi_phuc_" + datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S"), "truoc khi khoi phuc tu %s" % src.name)
+    for f in files:
+        dst = ROOT / f.relative_to(src)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(f, dst)
+    print("Da khoi phuc %d file tu %s. Buoc tiep: build moi env + python tools/run_host_tests.py --no-web" % (len(files), src.name))
+
+
+def render(P, pref, srcname, notes, label="V5", with_pref=True):
     lines = []
     lines.append("#pragma once")
     lines.append("#include <stdint.h>")
-    lines.append("// Lo trinh cho ne_vat_can V5 (ROUTE_ENABLE = 1): diem (x, y) mm tren he toa do sa ban cua xe (START 300, -65, huong 90 do = len). Diem dau = START.")
+    lines.append("// Lo trinh cho ne_vat_can %s (ROUTE_ENABLE = 1): diem (x, y) mm tren he toa do sa ban cua xe (START 300, -65, huong 90 do = len). Diem dau = START." % label)
     lines.append("// SINH TU DONG boi tools/route_tool.py (%s) tu log day tay '%s'. Khong sua tay: sua log / tham so roi chay lai cong cu." % (datetime.date.today().isoformat(), srcname))
     for n in notes:
         lines.append("// " + n)
@@ -249,23 +334,43 @@ def render(P, pref, srcname, notes):
     lines.append("};")
     lines.append("static const int ROUTE_POINT_COUNT = int(sizeof(ROUTE_POINTS) / sizeof(ROUTE_POINTS[0]));")
     lines.append("")
-    lines.append("// UU TIEN PHIA NE theo hop T (T1..T17 theo thu tu): s = quang duong tren tuyen chinh toi diem gan hop nhat (mm); V = +1 ne TRAI / -1 ne PHAI = phia XA hop (de con quay lai tuyen).")
-    lines.append("static const int16_t SIDE_PREF_S[] = {%s};" % ", ".join(str(int(round(s))) for k, s, d, v in pref))
-    lines.append("static const int8_t  SIDE_PREF_V[] = {%s};" % ", ".join("%+d" % v for k, s, d, v in pref))
-    lines.append("static const int SIDE_PREF_N = int(sizeof(SIDE_PREF_S) / sizeof(SIDE_PREF_S[0]));")
-    lines.append("")
+    if with_pref:
+        lines.append("// UU TIEN PHIA NE theo hop T (T1..T17 theo thu tu): s = quang duong tren tuyen chinh toi diem gan hop nhat (mm); V = +1 ne TRAI / -1 ne PHAI = phia XA hop (de con quay lai tuyen).")
+        lines.append("static const int16_t SIDE_PREF_S[] = {%s};" % ", ".join(str(int(round(s))) for k, s, d, v in pref))
+        lines.append("static const int8_t  SIDE_PREF_V[] = {%s};" % ", ".join("%+d" % v for k, s, d, v in pref))
+        lines.append("static const int SIDE_PREF_N = int(sizeof(SIDE_PREF_S) / sizeof(SIDE_PREF_S[0]));")
+        lines.append("")
     return "\n".join(lines)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("log", help="log day tay (#MAPPT hoac #RC)")
+    ap.add_argument("log", nargs="?", help="log day tay (#MAPPT hoac #RC)")
+    ap.add_argument("--archive", metavar="TEN", help="CHI luu map dang dung (lo trinh moi ban + tuyen du phong + map_config.h) vao docs/TEN/ roi thoat")
+    ap.add_argument("--restore", metavar="THU_MUC", help="khoi phuc map da luu (vd docs/map_nha_2026-12-01); map dang dung duoc luu truoc vao docs/map_truoc_khoi_phuc_*")
+    ap.add_argument("--list", action="store_true", help="liet ke cac map da luu trong docs/")
+    ap.add_argument("--name", metavar="TEN", help="(voi --write) ten thu muc docs/TEN luu MAP CU truoc khi ghi map moi (mac dinh map_cu_<ngay_gio>)")
+    ap.add_argument("--no-archive", action="store_true", help="(voi --write) KHONG luu map cu (khong khuyen)")
     ap.add_argument("--end-y", type=float, default=-10.0, help="y diem cuoi lo trinh (mac dinh -10)")
     ap.add_argument("--gap", type=float, default=0.0, help="khe than xe toi thieu (mm) can day ra; 0 = khong toi uu, chi bao cao")
     ap.add_argument("--maxd", type=float, default=45.0, help="lech toi da so voi duong day tay khi day khe (mm)")
     ap.add_argument("--smooth", type=int, default=2, help="so lan lam muot 1-2-1")
     ap.add_argument("--write", action="store_true", help="ghi v5_route.h (backup .bak)")
+    ap.add_argument("--all", action="store_true", help="(voi --write) ghi lo trinh vao TAT CA cac ban: V3, V4, V4 tich hop ne, V5 (chi du lieu lo trinh, khong dung logic ban cu)")
     a = ap.parse_args()
+    if a.list:
+        for d in sorted((ROOT / "docs").glob("map_*")):
+            if d.is_dir():
+                print("docs/%s (%d file)" % (d.name, sum(1 for f in d.rglob("*") if f.is_file() and f.name != "README.md")))
+        return
+    if a.archive:
+        archive_current(a.archive, "luu tay")
+        return
+    if a.restore:
+        restore_map(a.restore)
+        return
+    if not a.log:
+        ap.error("can <log> (hoac --archive TEN / --restore THU_MUC / --list)")
 
     raw = parse_log(a.log)
     if len(raw) < 20:
@@ -307,12 +412,32 @@ def main():
         print("CANH BAO: co khuc cua ban kinh %.0f mm (< 100): xe khong bam kip (nho nhat thuc ~110-240 mm). Day lai doan do cho rong hon." % r)
     print("Uu tien ne: " + ", ".join("T%d %s" % (k, "trai" if v > 0 else "phai") for k, s, d, v in pref))
     if a.write:
-        if ROUTE.exists():
-            shutil.copyfile(ROUTE, str(ROUTE) + ".bak")
-        ROUTE.write_text(render(P, pref, Path(a.log).name, notes), encoding="utf-8")
-        print("Da ghi %s (%d diem). Buoc tiep: pio run -e ne_vat_can_v5 ; python tools/run_host_tests.py --no-web" % (ROUTE.relative_to(ROOT), len(P)))
+        targets = TARGETS if a.all else ((VER_DIR, VER_DIR + "/" + PFX + "_route.h", "int16", True, PFX.upper()),)
+        if not a.no_archive:   # MAP CU luon duoc luu truoc khi ghi map moi (docs/<ten>/, co the khoi phuc bang --restore)
+            archive_current(a.name or "map_cu_" + datetime.datetime.now().strftime("%Y-%m-%d_%H%M"), "map cu, truoc khi ghi map moi tu log '%s'" % Path(a.log).name)
+        for vdir, rel, fmt, with_pref, label in targets:
+            dst = ROOT / "src" / rel
+            if not dst.parent.is_dir():
+                print("BO QUA %s: khong co thu muc" % dst.parent.relative_to(ROOT))
+                continue
+            # kich thuoc xe cua ban do phai trung ban dung de kiem khe (CAR_* trong <pfx>_config.h)
+            cfgs = sorted(dst.parent.glob("v?_config.h")) if "/" in rel else []
+            for cfg in cfgs:
+                try:
+                    t = cfg.read_text(encoding="utf-8")
+                    car = tuple(float(re.search(r"#define\s+" + n + r"\s+([-0-9.]+)", t).group(1)) for n in ("CAR_FRONT_MM", "CAR_REAR_MM", "CAR_LEFT_MM", "CAR_RIGHT_MM"))
+                    if car != (CAR_FRONT, CAR_REAR, CAR_LEFT, CAR_RIGHT):
+                        print("CANH BAO %s: CAR_* %s khac ban toi uu khe %s" % (vdir, car, (CAR_FRONT, CAR_REAR, CAR_LEFT, CAR_RIGHT)))
+                except (OSError, AttributeError):
+                    pass
+            if a.no_archive and dst.exists():
+                shutil.copyfile(dst, str(dst) + ".bak")
+            text = render_float(P, Path(a.log).name, notes, label) if fmt == "float" else render(P, pref, Path(a.log).name, notes, label, with_pref)
+            dst.write_text(text, encoding="utf-8", newline="\n")
+            print("Da ghi %s (%d diem, %s%s)." % (dst.relative_to(ROOT), len(P), fmt, ", co SIDE_PREF" if with_pref else ""))
+        print("Buoc tiep: pio run -e <env> cho tung ban; python tools/run_host_tests.py --no-web; kiem lai tuyen du phong (*_detour.h) neu vi tri hop sa ban khac map_config.h")
     else:
-        print("(chua ghi file; them --write de ghi)")
+        print("(chua ghi file; them --write de ghi, --write --all de ghi vao V1 / V2 / V3 / V4 / V4 tich hop ne / V5; map cu tu dong luu vao docs/map_cu_*)")
 
 
 if __name__ == "__main__":
