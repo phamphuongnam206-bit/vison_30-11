@@ -18,7 +18,7 @@
 #define ENC_LEFT_SCALE        1.000000f
 #define ENC_RIGHT_SCALE       1.000000f
 
-#define ENC_YAW_SCALE         0.935065f   // huong tu encoder (khi mat gyro) x he so nay
+#define ENC_YAW_SCALE         1.142857f   // huong tu encoder (khi mat gyro) x he so nay. 30/11: re 90 do that quay ~110 do (NO_GYRO) -> 0,935065 x 110/90
 #define ENC_YAW_TOLERANCE     2.0f        // deg/s: gyro va encoder lech hon -> bao #EVT,YAW_MISMATCH (chi bao)
 
 #define TRACK_MM              90.0f

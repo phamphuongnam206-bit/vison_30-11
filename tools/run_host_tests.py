@@ -166,6 +166,22 @@ def main():
         else:
             print("Ne vat can V2 (duong thang, map that, lo trinh 73 diem, ToF thieu/cu/loi, 2 luot): PASS")
 
+    # ne_vat_can_v3 (src/ne_vat_can_v3/v3_core.h): V2 + khong dung han (giu xe), canh giac tu T14, doi tuyen, dinh vi nhe theo map.
+    for name, label, extra in (("ne_vat_can_v3_host", "Ne vat can V3 (V2 + giu xe khong dung han, thieu du lieu ToF, 2 luot)", []),
+                               ("ne_vat_can_v3_detour", "Ne vat can V3 (vung canh giac, doi tuyen, 4 truong hop + luoi o cuoi san), LOC tat", ["-DLOC_ENABLE=0"]),
+                               ("ne_vat_can_v3_detour", "Ne vat can V3 (nhu tren + dinh vi nhe theo map), LOC bat", ["-DLOC_ENABLE=1"])):
+        with tempfile.TemporaryDirectory(prefix="ne_vat_can_v3_") as tmp:
+            exe = Path(tmp) / (name + (".exe" if os.name == "nt" else ""))
+            code, output = run([str(gpp), "-std=c++17", "-O2", "-Wall", "-DGEOM_MEASURED=1", *extra, "-Isrc/ne_vat_can_v3", "-Iinclude", "-Itest",
+                                "test/" + name + ".cpp", "-o", str(exe)], root, env)
+            if not code and "warning:" not in output.lower():
+                code, output = run([str(exe)], root, env)
+            if code or "ALL PASS" not in output:
+                failures += 1
+                show_failure(name, output)
+            else:
+                print(label + ": PASS")
+
     if not args.no_web:
         node = shutil.which("node")
         fallback = Path("C:/Program Files/nodejs/node.exe")
