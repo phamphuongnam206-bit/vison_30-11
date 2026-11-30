@@ -3,7 +3,8 @@
 // Trinh tu:
 //   Bat nguon, de xe NAM YEN ~1,5 s (LED nhay nhanh: do bias gyro) -> LED NHAY CHAM = san sang.
 //   Dat xe o START (mui huong len), bam SW1 -> LED SANG LIEN TUC = dang do map: day tay xe theo duong muon di.
-//   Bam SW1 lan nua -> ket thuc: xe in toan bo duong vao log (#MAP_BEGIN / #MAPPT / #MAP_END), LED nhay cham lai.
+//   Bam SW1 lan nua -> ket thuc: gui #MAP_END roi NGUNG log, LED nhay cham lai.
+//   Log #MAP_BEGIN / #MAPPT / #MAP_END chi duoc gui trong cua so giua hai lan bam SW1.
 //   Muon do lai: bam SW1 (xe coi cho dang dung la START).
 // Web (dieu_khien.html): ban do + vi tri xe 5 lan/giay (#RC), bam 📋 "Du lieu xe gui len" de sao chep log.
 // Dong #MAPPT,i,x,y,huong: x, y = mm tren he toa do sa ban (START 300, -65, huong 90 do) - giong
@@ -87,23 +88,32 @@ struct Bias {
 void addPoint() {
     if (npts >= MaxPts) { if (!full) { full = true; event("WARN", "MAP_FULL"); } return; }
     px[npts] = int16_t(lroundf(x)); py[npts] = int16_t(lroundf(y)); ph[npts] = int16_t(lroundf(h / Rad * 10));
+    if (state == State::Rec) {
+        char l[64];
+        const int16_t hd = ph[npts];
+        snprintf(l, sizeof(l), "#MAPPT,%d,%d,%d,%s%d.%d\r\n", npts, px[npts], py[npts],
+                 hd < 0 ? "-" : "", abs(hd) / 10, abs(hd) % 10);
+        push(l);  // gui diem ngay luc dang do; khong doi den sau khi bam dung
+    }
     ++npts; lastX = x; lastY = y; lastH = h;
 }
 void startRec(uint32_t now) {
     x = StartX; y = StartY; h = StartH; dist = 0; npts = 0; full = false; dumpAt = -1;
     encTotal[0] = encTotal[1] = 0;
-    addPoint();   // diem dau = START
     state = State::Rec; recAt = now;
+    push("#MAP_BEGIN,0,0,START,300,-65,90\r\n");
+    addPoint();   // diem dau = START
     UT::status("REC", "PUSH_BY_HAND");
     event("REC_START", gyroOk ? "GYRO" : "NO_GYRO");
 }
 void stopRec() {
     if (npts == 0 || px[npts - 1] != int16_t(lroundf(x)) || py[npts - 1] != int16_t(lroundf(y))) addPoint();  // diem cuoi = dich
-    state = State::Ready;
     char d[40]; snprintf(d, sizeof(d), "%d_PTS_%ld_MM", npts, lroundf(dist));
     event("REC_STOP", d);
     UT::status("READY", "MAP_DONE");
-    dumpAt = 0;   // in map tu tu trong loop
+    char end[48]; snprintf(end, sizeof(end), "#MAP_END,%d,%ld\r\n", npts, lroundf(dist)); push(end);
+    state = State::Ready;
+    dumpAt = -1;  // khong in lai sau khi dung; $MAP van co the in lai khi nguoi dung yeu cau
 }
 // In map: #MAP_BEGIN,so_diem,quang_duong_mm  /  #MAPPT,i,x,y,huong_do  /  #MAP_END,so_diem
 void serviceDump(uint32_t now) {
@@ -234,10 +244,10 @@ void loop() {
     serviceButton(now);
     RangeSensors::poll(now);
     if (now - lastControl >= ControlMs) control(now);
-    if (now - sendAt >= SendMs) { sendAt = now; send(now); }
+    if (state == State::Rec && now - sendAt >= SendMs) { sendAt = now; send(now); }
     serviceDump(now);
     UT::g.state = stateName();
-    UT::service();
+    if (state == State::Rec) UT::service();
     // LED: nhay nhanh = do gyro (de yen), nhay cham = san sang, SANG LIEN TUC = dang do map
     const bool led = state == State::Calib ? (now / 100) % 2 : state == State::Ready ? (now / 500) % 2 : true;
     digitalWrite(PC13, led ? LOW : HIGH);
