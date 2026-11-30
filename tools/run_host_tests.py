@@ -214,6 +214,26 @@ def main():
             else:
                 print(label + ": PASS")
 
+    # ne_vat_can_v5 (V4 ne + bo lai bu he so banh / loc du bao / tu thich nghi; src/ne_vat_can_v5/v5_core.h).
+    # Chay tren 2 mo hinh banh: ly tuong (tre 0,12 s, he so 1,0) VA mo hinh xe THAT do tu log 2/12 (tre 0,22 s, he so chenh toc do 0,55; xem v5_config.h DIFF_COMP). V4 ne cu KHONG qua tren mo hinh xe that.
+    plants = (("ly tuong", {}), ("xe that (tre 0,22 s, he so 0,55)", {"SIM_LAG": "0.22", "SIM_DIFF_GAIN": "0.55"}), ("pin day (tre 0,22 s, he so 0,85)", {"SIM_LAG": "0.22", "SIM_DIFF_GAIN": "0.85"}))
+    for plant_name, plant_env in plants:
+        env_p = dict(env or os.environ); env_p.update(plant_env)
+        for name, label, extra in (("ne_vat_can_v5_host", "Ne vat can V5 (giu xe khong dung han, thieu du lieu ToF, 2 luot)", []),
+                                   ("ne_vat_can_v5_detour", "Ne vat can V5 (vung canh giac, doi tuyen, 4 truong hop + luoi o cuoi san), LOC tat", ["-DLOC_ENABLE=0"]),
+                                   ("ne_vat_can_v5_detour", "Ne vat can V5 (nhu tren + dinh vi nhe theo map), LOC bat", ["-DLOC_ENABLE=1"])):
+            with tempfile.TemporaryDirectory(prefix="ne_vat_can_v5_") as tmp:
+                exe = Path(tmp) / (name + (".exe" if os.name == "nt" else ""))
+                code, output = run([str(gpp), "-std=c++17", "-O2", "-Wall", "-DGEOM_MEASURED=1", *extra, "-Isrc/ne_vat_can_v5", "-Iinclude", "-Itest",
+                                    "test/" + name + ".cpp", "-o", str(exe)], root, env_p)
+                if not code and "warning:" not in output.lower():
+                    code, output = run([str(exe)], root, env_p)
+                if code or "ALL PASS" not in output:
+                    failures += 1
+                    show_failure(name, output)
+                else:
+                    print(label + " [" + plant_name + "]: PASS")
+
     if not args.no_web:
         node = shutil.which("node")
         fallback = Path("C:/Program Files/nodejs/node.exe")
