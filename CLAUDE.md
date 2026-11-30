@@ -76,6 +76,15 @@ cổng `fwId` trong `route_link.js` của repo web. Firmware đọc lệnh 1 ký
 - Tune trên web (nhóm ToF): BLOCK_L_DIAG/L/R/R_DIAG 150/180/180/150, HYSTERESIS_MM 30, TOF_OFS_* 0, TOF_SCALE_* 1, TOF_SLOW_MM 250, TOF_WARNING_MM 400, TOF_MAX_MM 1200, TOF_STALE_MS 150, TOF_NEAR_MM 90, TOF_SLOW_PCT 40, TOF_CONFIRM 2, TOF_DIAG_USE 1; BLOCK_MM = công tắc chung (0 = tắt chặn). `$GET` gửi 46 thông số, mỗi 60 ms 1 dòng (không nghẽn BLE). `TOF_LOG=1` bật `#TOF,ms,[raw,filtered,status,age_ms,hw]x4` (3 dòng/s).
 - Chưa đo trên xe: độ trễ và quãng phanh thật; ngưỡng 180 mm chỉ an toàn ở tốc độ thấp (xem phần ước tính khi nạp).
 
+## Né vật V2 (nhánh ne-vat-can-v2, 30/11/2026)
+- Firmware riêng `src/ne_vat_can_v2/` (env `ne_vat_can_v2`, `-flto`, flash ~95,8 %), `#HELLO` = `NE_VAT_CAN_V2`. Bản cũ `ne_vat_can` (d42ea39) giữ nguyên.
+- Env `ne_vat_can_v2_thang` (`-DROUTE_ENABLE=0`): đi thẳng 100 cm (TURN_AT_MM), né, về đường, rẽ phải, FINAL_MM. Không có map nên dùng vùng thử trống TEST_FIELD_* (trái 40 / phải 60 cm, giả định). Không có luật "vật thứ 2 → rẽ phải luôn" của bản cũ.
+- `GEOM_MEASURED 0` (v2_config.h) = LOG_ONLY: chỉ ghi phía định né rồi dừng trước vật. Chỉ đặt 1 sau khi đo thật kích thước xe (CAR_FRONT/REAR/LEFT/RIGHT) và vị trí / góc / mốc 0 của J8–J11 (đang là số mô phỏng).
+- Đẩy tay: giữ SW1 ≥ 1 s rồi thả hoặc `$PUSH` (motor tắt). #EVT mới: OBS, STAY, SIDE_L/R, AVOID_PLAN, DECIDE, STOP_BEFORE, REJOIN_AT, V2_MODE, STEP_US.
+- Mô phỏng map thật: tuyến 73 điểm đi sát hộp 3 / 14 (~13 mm trên sa bàn), hành lang không đủ chỗ vòng qua hộp lạ → V2 dừng NO_ROOM. Bản cũ trong mô phỏng né nhầm hộp 3 rồi dừng ở s≈207.
+- Test: `test/ne_vat_can_v2_host.cpp` (trong run_host_tests.py, `-DGEOM_MEASURED=1`), so sánh trên map: `test/ne_vat_can_v2_map.cpp`.
+- `run_host_tests.py`: 16 lỗi `static_route` (44/52 ở 400 và 700 CPS) có sẵn từ d42ea39, không do V2.
+
 ## Lệnh
 - Nạp (Windows): `1_NAP_CODE_XE.bat` (menu 13 firmware) hoặc `pio run -e <env> -t upload`.
 - Mở Web (Mac): `/bin/sh MO_WEB_MAC.command` hoặc VS Code task "Web - Mo Universal Monitor".

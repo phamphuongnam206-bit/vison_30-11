@@ -152,6 +152,20 @@ def main():
         else:
             print("Ne vat can (mo phong 8 kich ban + 4 lo trinh): PASS")
 
+    # ne_vat_can_v2 (src/ne_vat_can_v2/v2_core.h): danh gia 2 cung, map that, du lieu ToF thieu / cu / loi, 2 luot lien tiep.
+    # GEOM_MEASURED=1: mo phong dung dung hinh hoc trong v2_config.h (tren xe that: 0 = LOG_ONLY cho toi khi do xong).
+    with tempfile.TemporaryDirectory(prefix="ne_vat_can_v2_") as tmp:
+        exe = Path(tmp) / ("ne_vat_can_v2_host" + (".exe" if os.name == "nt" else ""))
+        code, output = run([str(gpp), "-std=c++17", "-O2", "-Wall", "-DGEOM_MEASURED=1", "-Isrc/ne_vat_can_v2", "-Iinclude", "-Itest",
+                            "test/ne_vat_can_v2_host.cpp", "-o", str(exe)], root, env)
+        if not code and "warning:" not in output.lower():
+            code, output = run([str(exe)], root, env)
+        if code or "ALL PASS" not in output:
+            failures += 1
+            show_failure("ne_vat_can_v2", output)
+        else:
+            print("Ne vat can V2 (duong thang, map that, lo trinh 73 diem, ToF thieu/cu/loi, 2 luot): PASS")
+
     if not args.no_web:
         node = shutil.which("node")
         fallback = Path("C:/Program Files/nodejs/node.exe")
