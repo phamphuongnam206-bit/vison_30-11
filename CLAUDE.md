@@ -94,7 +94,7 @@ cổng `fwId` trong `route_link.js` của repo web. Firmware đọc lệnh 1 ký
 - Né nhẹ bằng 4 tia riêng (`NUDGE_*`) và `ZONE_A_REACTIVE` có trong nguồn nhưng TẮT (biên dịch loại ra): bật `NUDGE_ENABLE` làm flash tràn 660 B; mô phỏng chỉ nới T9 / T11 / T14 thêm ~10 mm, T3 hẹp lại 4 mm; `ZONE_A_REACTIVE` làm số ca chạm hộp tăng gần gấp đôi khi LOC tắt.
 - Test: `test/ne_vat_can_v3_host.cpp`, `test/ne_vat_can_v3_detour.cpp` (`./v3d -c <x> <y>` chạy 1 ô, `-p <lệch_x> <lệch_y> <góc>` 1 lượt đặt lệch), có trong `tools/run_host_tests.py`; `test/ne_vat_can_v3_nudge.cpp` (công cụ so sánh, không nằm trong run_host_tests.py: xe trôi / đặt lệch / hộp lệch, `-DNUDGE_ENABLE=0/1`). Sim có thêm `Options.odoDriftDegPerM` (xe thật quay thêm so với odometry).
 
-## Bản đồ code né vật: `docs/CODE_NE_VAT_CAN.md` (đọc trước). **Phát triển tiếp ở `src/ne_vat_can_v4_tich_hop_ne/` (env `ne_vat_can_v4_ne`, `_ne_cua`, `_ne_thang`; README trong thư mục đó).** V3 và V4 là bản lưu, không sửa.
+## Bản đồ code né vật: `docs/CODE_NE_VAT_CAN.md` (đọc trước). **Phát triển tiếp ở `src/ne_vat_can_v4_tich_hop_ne/` (env `ne_vat_can_v4_ne`, `_ne_thang`; README trong thư mục đó; bản này = V4 + `FF_STRAIGHT` 0,3 giảm cắt cua, chưa nạp xe).** V3 và V4 là bản lưu, không sửa.
 
 ## Né vật V4 (nhánh ne-vat-can-v2, 30/11) — BẢN LƯU 2/12 (commit `c43d9c0`); V3 ĐÃ ĐÓNG BĂNG
 - `src/ne_vat_can_v4/` = bản sao V3 (commit `a6ba9f5`, tag `ne-vat-can-v3-chay-tot-2026-11-30`), env `ne_vat_can_v4` / `_loc` / `_thang`, `#HELLO` = `NE_VAT_CAN_V4`, sự kiện `V4_MODE`. Lúc tạo: build y hệt V3 (64856 B, 99,0 %), test V4 ra cùng số với V3. Test: `test/ne_vat_can_v4_{host,detour,map,nudge}.cpp` + `ne_vat_can_v4_sim.h` (host + detour có trong `tools/run_host_tests.py`).

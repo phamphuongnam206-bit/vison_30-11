@@ -38,4 +38,4 @@ Nạp lại: `pio run -e ne_vat_can_v4_loc -t upload`, hoặc `openocd -f interf
 - Quệt T11 / T12 / vạch vùng cấm lúc chạy tự động (nguyên nhân chính: cắt cua, xem trên).
 
 ## Phát triển tiếp ở đâu
-Bản này (commit `c43d9c0`) là **bản lưu**. Phát triển tiếp ở `src/ne_vat_can_v4_tich_hop_ne/` (env `ne_vat_can_v4_ne`, `ne_vat_can_v4_ne_cua`, `ne_vat_can_v4_ne_thang`), bản sao y hệt V4 lúc lưu. Bản đồ code mọi phiên bản: `docs/CODE_NE_VAT_CAN.md`.
+Bản này (commit `c43d9c0`) là **bản lưu**. Phát triển tiếp ở `src/ne_vat_can_v4_tich_hop_ne/` (env `ne_vat_can_v4_ne`, `ne_vat_can_v4_ne_thang`), bản sao y hệt V4 lúc lưu. Bản đồ code mọi phiên bản: `docs/CODE_NE_VAT_CAN.md`.

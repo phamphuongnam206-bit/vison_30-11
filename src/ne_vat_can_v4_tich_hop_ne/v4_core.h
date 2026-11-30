@@ -1128,7 +1128,11 @@ private:
     // lan thu: 0 = max(can, HUG_WIDTH_MM). Thieu khe voi vat la (GAP) -> rong dan. Bi hop map chan (MAP) -> hep dan toi
     // muc can, roi rong dan.
     float laneFor(int k, float need) const {
+#if LANE_FIT
+        const float w0 = fmaxf(need + LANE_EXTRA_MM, LANE_MIN_MM);   // V4 tich hop ne: lech VUA DU (nhu nguoi day tay), khong ep >= hugWidth
+#else
         const float w0 = fmaxf(need, P.hugWidth);
+#endif
         const int t = tries[k], narrow = res[k].why[0] == 'M' ? int((w0 - need) / LANE_STEP_MM) : 0;
         if (t == 0) return w0;
         if (t <= narrow) return w0 - t * LANE_STEP_MM;
@@ -1202,6 +1206,11 @@ private:
         pick = 0; checkKind = 0; nChecks = iCheck = 0; checkOk = true;
         const bool tie = L.ok && R.ok && fabsf(fminf(L.gU, 200) - fminf(R.gU, 200)) < 10;
         if (L.ok && R.ok) pick = tie ? tieBreak() : fminf(L.gU, 200) > fminf(R.gU, 200) ? +1 : -1;
+#if TIE_NEED
+        // V4 tich hop ne (hoc tu day tay): ca 2 cung deu kha thi -> ne phia MEP GAN hon (lech it hon, it dung hop canh tuyen), khong chon theo khe lon hon
+        // (cung rong hon luon co khe lon hon). Chi khi 2 phia chenh nhau >= TIE_NEED_MM; con lai giu luat cu.
+        if (L.ok && R.ok && fabsf(needL - needR) >= TIE_NEED_MM) pick = needL < needR ? +1 : -1;
+#endif
         else if (L.ok) pick = +1;
         else if (R.ok) pick = -1;
         if (tie && obsDist <= commitMmNow() && closeEvidence) {

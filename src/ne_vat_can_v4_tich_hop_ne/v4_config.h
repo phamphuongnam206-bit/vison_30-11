@@ -386,9 +386,24 @@ static const float TOF_ZERO_MM[4]   = {25.0f, 25.0f, 25.0f, 25.0f};
 // V4: he so "nhin truoc khuc cua" khi bam TUYEN CHINH (hWant += FF_STRAIGHT x goc re cua tuyen trong REJOIN_LOOKAHEAD_MM). V3 = 0,5.
 // Log chay that 1/12-2/12 (757 mau, 6 luot): xe CAT VAO PHIA TRONG khuc cua 14-28 mm o cua R ~250-300 mm (cua truoc T11, cua sau T12 sat vung cam, cua giua T3 / T5).
 // Giai thich: bo lai la P theo huong (HOLD_GAIN), can lech huong 2250 / R do (R mm) de ban kinh dung, ma 0,5 x goc re cho 4000 / R do -> thua, phai bu bang lech ngang vao trong.
+// V4 TICH HOP NE: mac dinh 0,3 (V4 = 0,5; ly thuyet 0,28 = khong cat cua o tinh trang on dinh). Mo phong (LOC bat): 133 luot co sai so chạm hop 62 -> 29 (bias 0), 64 -> 48 (bias +25), 63 -> 42 (bias +15), ve dich 91 -> 88 / 106 -> 103 / 99 -> 99;
+// luoi 56 o cuoi san: LOC tat 51 -> 56 ve dich, LOC bat 48 -> 55 (khong cham); 4 truong hop vat la: 3 -> 4 ve dich. 0,4 / 0,45 co 1 o cham o luoi (LOC bat) -> khong chon.
 #ifndef FF_STRAIGHT
-#define FF_STRAIGHT           0.5f
+#define FF_STRAIGHT           0.3f
 #endif
+// 2/12 hoc tu 9 luot day tay ne 1 vat (T3): nguoi day LECH VUA DU (56-86 mm khi xuat phat gan mep) va chon phia MEP GAN; xe lech 150-200 mm va hay chon phia trai mac dinh.
+// 2 thu nghiem duoi day KHONG cho loi ich do duoc (xe chi co 2 tia thang hinh non +-12,5 do: vat nam lech ngay truoc mui thi khong phan biet duoc mep nao gan hon, "can" tinh tu bang chung
+// doi xung) nen TAT mac dinh; giu lai de thu khi co them bang chung canh (J8 / J11): LANE_FIT 1: lan ne = can + LANE_EXTRA_MM (toi thieu LANE_MIN_MM) thay vi max(can, hugWidth);
+// TIE_NEED 1: ca 2 cung deu kha thi + hai phia "can" chenh >= TIE_NEED_MM -> chon phia lech it hon (thay vi khe lon hon).
+#ifndef LANE_FIT
+#define LANE_FIT              0
+#endif
+#define LANE_EXTRA_MM         20.0f
+#define LANE_MIN_MM           70.0f
+#ifndef TIE_NEED
+#define TIE_NEED              0
+#endif
+#define TIE_NEED_MM           25.0f
 #define ESC_SPEED_CPS         300.0f      // toc do bo (CPS) khi re gat
 #define ESC_ERR_DEG           6.0f        // chi khi tuyen muon re >= muc nay (do) ra xa hop
 #define ESC_MIN_MM            12.0f       // tia thang con < muc nay: van giu han
