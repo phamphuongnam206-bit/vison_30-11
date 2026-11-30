@@ -698,7 +698,8 @@ private:
 #if ZONE_A_REACTIVE
         // V3.2: T1..T13 (truoc vung canh giac) KHONG co vat la: so do ngan hon map (xe / hop dat lech vai chuc mm) van la hop trong map ->
         // chi NE NHE (nudge), khong danh gia cung ne / giu xe NO_ROOM. Vat la chi xuat hien tu vung canh giac (T14 tro di).
-        if (!vigil) lastKnown[i] = true;
+        // V5: chi coi la hop da biet khi so do ngan hon du kien KHONG QUA ZONE_A_TOL_MM (sai so vi tri xe / hop dat lech); vat la THAT giua duong (ngan hon nhieu, hoac khong co hop nao gan) van duoc danh gia + ne
+        if (!vigil && range >= expect - ZONE_A_TOL_MM) lastKnown[i] = true;
 #endif
         if (t.last >= AVOID_CLEAR_TOF[i] || lastKnown[i]) { if (clearCnt[i] < 255) ++clearCnt[i]; } else clearCnt[i] = 0;
         if (lastKnown[i] || t.last > evidenceMax()) { unkRun[i] = 0; farSus[i].on = false; return; }

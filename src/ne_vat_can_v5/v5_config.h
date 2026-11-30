@@ -354,6 +354,9 @@ static const float TOF_ZERO_MM[4]   = {25.0f, 25.0f, 25.0f, 25.0f};
 #ifndef NUDGE_STRAIGHT_FULL_MM
 #define NUDGE_STRAIGHT_FULL_MM 70.0f
 #endif
+#ifndef ZONE_A_TOL_MM
+#define ZONE_A_TOL_MM         90.0f       // V5: vung T1..T13: so do ngan hon du kien toi muc nay van la hop trong map (xe dat lech / hop lech); ngan hon nua = vat la that
+#endif
 #ifndef ZONE_A_REACTIVE
 #define ZONE_A_REACTIVE       1           // 1: truoc vung canh giac (T1..T13) moi so do coi la hop trong map: chi ne nhe, khong danh gia cung ne / NO_ROOM
 #endif
