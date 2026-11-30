@@ -27,7 +27,7 @@ Xe 2 bánh chạy từ START qua sa bàn có 13 hộp cố định (T1–T13), 4
 | **V4 né** ("V4 tích hợp né") | `src/ne_vat_can_v4_tich_hop_ne/` | `ne_vat_can_v4_ne`, `ne_vat_can_v4_ne_thang` | V4 + chỉnh né rút ra từ log và đẩy tay: **phía né ưu tiên theo từng hộp** (`SIDE_PREF`), cua gắt trước T11 bám kịp hơn (`HOLD_MAX` 0,45) | **Đóng băng**, chạy khá trên xe (2/12) |
 | **V5** | `src/ne_vat_can_v5/` | `ne_vat_can_v5` (+ `_cd`, `_cu`, `_giu`, `_thang`) | V4 né + bộ lái bù hệ số 2 bánh (sửa cắt cua) + **không dừng vì vật cản** (chỉ dừng khi tới đích hoặc xe lỗi; hết chỗ né thì bò, rẽ gắt, có thể quệt) + né nhẹ + đổi tuyến cho vật lạ ở T14–T17 | **Đang phát triển**; mới chạy mô phỏng, chưa nạp xe |
 
-`_thang` = không dùng map, đi thẳng 100 cm rồi né (thử né 1 vật); `_loc` = bật định vị nhẹ theo map. Công cụ: `do_map` (đẩy xe bằng tay để ghi lộ trình), `tools/route_tool.py` (đổi log thành lộ trình cho mọi bản, tự lưu map cũ vào `docs/map_*`). **Đọc tiếp: [docs/CODE_NE_VAT_CAN.md](docs/CODE_NE_VAT_CAN.md)** (bản đồ code, cách đọc log, những điều đã biết) và `README.md` trong thư mục từng bản.
+`_thang` = không dùng map, đi thẳng 100 cm rồi né (thử né 1 vật); `_loc` = bật định vị nhẹ theo map. Công cụ: `do_map` (đẩy xe bằng tay để ghi lộ trình), `tools/route_tool.py` (đổi log thành lộ trình cho mọi bản, tự lưu map cũ vào `docs/map_*`). **Đọc tiếp: [docs/CODE_NE_VAT_CAN.md](docs/CODE_NE_VAT_CAN.md)** (bản đồ code, cách đọc log, những điều đã biết) và `README.md` trong thư mục từng bản. **Cho AI / người nhận bàn giao: [docs/AI_BAN_GIAO.md](docs/AI_BAN_GIAO.md)** (đã làm được gì, trạng thái, quy tắc, việc kế tiếp).
 
 ## Bắt đầu
 1. Mở thư mục **NhungProject** chứa `platformio.ini` trong VS Code.
