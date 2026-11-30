@@ -35,3 +35,9 @@ static const int16_t ROUTE_POINTS[][2] = {   // int16: tiet kiem flash
     {1322, 3}, {1323, -10}
 };
 static const int ROUTE_POINT_COUNT = int(sizeof(ROUTE_POINTS) / sizeof(ROUTE_POINTS[0]));
+
+// UU TIEN PHIA NE theo hop T (T1..T17 theo thu tu): s = quang duong tren tuyen chinh toi diem gan hop nhat (mm); V = +1 ne TRAI / -1 ne PHAI = phia XA hop (de con quay lai tuyen).
+// Tinh tu hinh hoc (tuyen + include/map_config.h): hop nam ben nao cua tuyen thi ne sang ben kia. T1 phai, T3 / T9 / T12 trai ... (dung nhu nguoi dung neu). Tinh lai khi doi tuyen.
+static const int16_t SIDE_PREF_S[] = {306, 183, 456, 785, 550, 692, 997, 1134, 1216, 1389, 1371, 1583, 1604, 1789, 2105, 2405, 2318};
+static const int8_t  SIDE_PREF_V[] = {-1, +1, +1, +1, -1, -1, -1, -1, +1, +1, -1, +1, -1, -1, -1, -1, -1};
+static const int SIDE_PREF_N = int(sizeof(SIDE_PREF_S) / sizeof(SIDE_PREF_S[0]));

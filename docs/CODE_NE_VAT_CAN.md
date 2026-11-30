@@ -12,7 +12,7 @@ Xe 2 bánh (STM32F103C8T6 Blue Pill, 4 cảm biến khoảng cách VL53, encoder
 | V2 | `src/ne_vat_can_v2/` | `ne_vat_can_v2`, `ne_vat_can_v2_thang` | Giữ nguyên. Đánh giá 2 cung, chế độ LOG_ONLY, đẩy tay (PUSH), đi thẳng 100 cm |
 | V3 | `src/ne_vat_can_v3/` | `ne_vat_can_v3`, `ne_vat_can_v3_loc`, `ne_vat_can_v3_thang` | **ĐÓNG BĂNG, đã nạp, chạy khá tốt** (commit `a6ba9f5`, tag `ne-vat-can-v3-chay-tot-2026-11-30`, ghi chú `docs/ban_v3_chay_tot_2026-11-30/`). Không sửa nữa |
 | V4 | `src/ne_vat_can_v4/` | `ne_vat_can_v4`, `ne_vat_can_v4_loc`, `ne_vat_can_v4_loc_cua`, `ne_vat_can_v4_thang` | **Bản lưu** (commit `c43d9c0`, tag `ne-vat-can-v4-2026-12-01`, ghi chú `docs/ban_v4_tich_hop_ne_2026-12-01/`). `ne_vat_can_v4_loc` đã nạp và chạy thật. Không sửa nữa |
-| **V4 tích hợp né** | `src/ne_vat_can_v4_tich_hop_ne/` | `ne_vat_can_v4_ne`, `ne_vat_can_v4_ne_thang` | **Nơi phát triển tiếp.** Bản sao V4 + giảm cắt cua (`FF_STRAIGHT` 0,3, đã đo trong mô phỏng) + thử nghiệm kiểu né học từ đẩy tay (tắt). Chưa nạp xe thật |
+| **V4 tích hợp né** | `src/ne_vat_can_v4_tich_hop_ne/` | `ne_vat_can_v4_ne`, `ne_vat_can_v4_ne_thang` | **Nơi phát triển tiếp.** Bản sao V4 + `HOLD_MAX` 0,45 (cua gắt T11) + phía né ưu tiên theo hộp T (`SIDE_PREF`) + thử nghiệm kiểu né học từ đẩy tay (tắt) |
 | `do_map` | `src/do_map.cpp` | `do_map` | Công cụ: đẩy xe bằng tay, in lộ trình `#MAPPT` để dán vào `*_route.h` |
 
 Quy tắc làm việc: bản đã chạy tốt trên xe thì **commit + tag rồi đóng băng**; phát triển tiếp ở một bản sao mới (V2 → V3 → V4 → V4 tích hợp né). Không tự nạp xe, không tự push.
@@ -36,14 +36,14 @@ Test (chạy trên máy tính, không cần xe): `test/ne_vat_can_v4_sim.h` (mô
 Sự kiện `#EVT`: `OBS` (thấy vật lạ), `DECIDE`, `STOP_BEFORE` (giữ xe), `TOO_CLOSE d v K=ab` (K = tia J9 / J10 coi là hộp đã biết), `NOPATH` (không có tuyến dự phòng, chữ cái = lý do), `REROUTE` (đổi tuyến), `RELAX`, `LOC dx,dy` (định vị kéo xe bao nhiêu), `CAL b8,b9,b10,b11` (số đo VL53 dài hơn map bao nhiêu mm lúc đứng ở START), `GOAL` / `DONE`. Ở chế độ đẩy tay các sự kiện có thêm chữ `PUSH`.
 
 ## 5. Chạy thử trên xe
-- Nạp: `pio run -e <env> -t upload` (ST-Link, Windows). Env đã chạy sân thật nhiều lượt: `ne_vat_can_v4_loc`; bản đang phát triển: **`ne_vat_can_v4_ne`** (LOC bật + đặt 0 cảm biến lúc đứng ở START + giảm cắt cua).
+- Nạp: `pio run -e <env> -t upload` (ST-Link, Windows). Env đã chạy sân thật nhiều lượt: `ne_vat_can_v4_loc`; bản đang phát triển: **`ne_vat_can_v4_ne`** (LOC bật + đặt 0 cảm biến lúc đứng ở START + `HOLD_MAX` 0,45 + `SIDE_PREF`).
 - Chạy: đặt xe ở START (mũi hướng lên), đứng yên ~2 s (`CALIB`), bấm **SW1 ngắn = chạy thật**; **giữ SW1 ≥ 1 s = đẩy tay (PUSH)**, motor tắt, bộ não chỉ đánh giá và ghi log; bấm SW1 = dừng.
 - Đẩy lộ trình mới: nạp `do_map`, bấm SW1, đẩy xe, bấm SW1; dán các dòng `#MAPPT` vào `v4_route.h`, rồi tối ưu khe với hộp.
 - Thử né 1 vật: `ne_vat_can_v4_ne_thang` (không map, đi thẳng 100 cm rồi né). Ghi vị trí vật bằng thước khi gửi log.
-- So sánh A/B ở sân thật: `ne_vat_can_v4_loc` (V4, `FF_STRAIGHT` 0,5) với `ne_vat_can_v4_ne` (0,3).
+- So sánh A/B ở sân thật: `ne_vat_can_v4_loc` (V4) với `ne_vat_can_v4_ne`.
 
 ## 6. Những điều đã biết (đừng làm lại)
-- **Xe cắt vào trong khúc cua** 14–28 mm (log thật + mô phỏng): bộ lái P theo hướng + 0,5 × góc rẽ của tuyến. Là nguyên nhân chính của các lần quệt T11 / T12 / vạch cấm sau T12. Xem `FF_STRAIGHT` trong `v4_config.h` (V4 0,5; bản tích hợp né 0,3).
+- **Xe cắt vào trong khúc cua** 14–28 mm (log thật + mô phỏng): bộ lái P theo hướng + 0,5 × góc rẽ của tuyến. Là nguyên nhân chính của các lần quệt T11 / T12 / vạch cấm sau T12. Xem `FF_STRAIGHT` trong `v4_config.h` (0,5; thử 0,3 trên xe 2/12 không tốt hơn: bánh trong giảm tốc chậm ~0,5 s).
 - Số đo VL53 luôn **dài hơn map +15 … +45 mm** lúc đứng ở START → định vị theo map (LOC) phải đặt 0 trước (`START_CAL`); LOC không đặt 0 làm xe bị hút vào hộp.
 - Đường đẩy tay cho xe tự chạy phải **rộng hơn** đường người đẩy: xe tự chạy lệch tuyến vài chục mm. Đừng dùng thẳng đường đẩy tay (sát hộp hơn) làm tuyến.
 - Học kiểu né từ đẩy tay (9 lượt né T3, 2/12): thông số né của xe nằm trong khoảng của người; khác ở chỗ người lệch vừa đủ và chọn mép gần, xe chỉ có 2 tia thẳng hình nón nên không biết mép nào gần (bằng chứng đối xứng). `LANE_FIT` / `TIE_NEED` thử nhưng không đổi kết quả đo được (tắt).

@@ -27,6 +27,7 @@ inline bool armMainRoute(Route &r, Brain &b, float sx, float sy, float sh) {
     P.goalAt = r.length() - 10 + GOAL_EXTRA_MM;
     b.vigS = r.sAtMapX(VIG_FROM_X_MM, sx);
     b.setDetours(DETOURS, DETOUR_COUNT, sx, sy, sh);
+    b.setSidePref(SIDE_PREF_S, SIDE_PREF_V, SIDE_PREF_N);
     return true;
 }
 }  // namespace Ne

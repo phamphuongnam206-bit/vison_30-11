@@ -72,7 +72,9 @@
 #define GYRO_SCALE            1.0f
 
 #define HOLD_GAIN             8.0f        // CPS / do lech huong (x toc do/400)
-#define HOLD_MAX              0.3f        // bu huong toi da khi di thang = phan cua toc do
+#ifndef HOLD_MAX
+#define HOLD_MAX              0.45f       // bu huong toi da khi di thang = phan cua toc do (ban kinh cong nho nhat ~ 45 x (1+r) / (1-r), r = (1-h)/(1+h): 0,3 -> 150 mm, 0,45 -> 100 mm)
+#endif
 
 
 // ================ TOF SENSOR TUNE ===============
@@ -386,15 +388,22 @@ static const float TOF_ZERO_MM[4]   = {25.0f, 25.0f, 25.0f, 25.0f};
 // V4: he so "nhin truoc khuc cua" khi bam TUYEN CHINH (hWant += FF_STRAIGHT x goc re cua tuyen trong REJOIN_LOOKAHEAD_MM). V3 = 0,5.
 // Log chay that 1/12-2/12 (757 mau, 6 luot): xe CAT VAO PHIA TRONG khuc cua 14-28 mm o cua R ~250-300 mm (cua truoc T11, cua sau T12 sat vung cam, cua giua T3 / T5).
 // Giai thich: bo lai la P theo huong (HOLD_GAIN), can lech huong 2250 / R do (R mm) de ban kinh dung, ma 0,5 x goc re cho 4000 / R do -> thua, phai bu bang lech ngang vao trong.
-// V4 TICH HOP NE: mac dinh 0,3 (V4 = 0,5; ly thuyet 0,28 = khong cat cua o tinh trang on dinh). Mo phong (LOC bat): 133 luot co sai so chạm hop 62 -> 29 (bias 0), 64 -> 48 (bias +25), 63 -> 42 (bias +15), ve dich 91 -> 88 / 106 -> 103 / 99 -> 99;
-// luoi 56 o cuoi san: LOC tat 51 -> 56 ve dich, LOC bat 48 -> 55 (khong cham); 4 truong hop vat la: 3 -> 4 ve dich. 0,4 / 0,45 co 1 o cham o luoi (LOC bat) -> khong chon.
+// V4 TICH HOP NE: mac dinh 0,5 (= V4). Da thu 0,3 (nap xe 2/12): KHONG tot hon. Mo phong ban dau dung do tre banh 0,12 s cho thay 0,3 giam cham hop (62 -> 29), nhung log that cho thay banh trong
+// giam toc cham (~0,5 s, troi theo da) -> voi SIM_LAG = 0,5: FF 0,3 la TE NHAT (cham hop 73 -> 89 / 100, ve dich 86 -> 74 / 85); FF 0,5 + HOLD_MAX 0,45: cham 73 -> 67 / 76 -> 74, ve dich 86 -> 87 / 101 -> 102.
 #ifndef FF_STRAIGHT
-#define FF_STRAIGHT           0.3f
+#define FF_STRAIGHT           0.5f
 #endif
 // 2/12 hoc tu 9 luot day tay ne 1 vat (T3): nguoi day LECH VUA DU (56-86 mm khi xuat phat gan mep) va chon phia MEP GAN; xe lech 150-200 mm va hay chon phia trai mac dinh.
 // 2 thu nghiem duoi day KHONG cho loi ich do duoc (xe chi co 2 tia thang hinh non +-12,5 do: vat nam lech ngay truoc mui thi khong phan biet duoc mep nao gan hon, "can" tinh tu bang chung
 // doi xung) nen TAT mac dinh; giu lai de thu khi co them bang chung canh (J8 / J11): LANE_FIT 1: lan ne = can + LANE_EXTRA_MM (toi thieu LANE_MIN_MM) thay vi max(can, hugWidth);
 // TIE_NEED 1: ca 2 cung deu kha thi + hai phia "can" chenh >= TIE_NEED_MM -> chon phia lech it hon (thay vi khe lon hon).
+// V4 TICH HOP NE (yeu cau nguoi dung 2/12): moi hop T co PHIA NE UU TIEN (xa hop do: T1 -> phai, T3 / T9 / T12 -> trai ...; bang tinh tu hinh hoc tuyen trong v4_route.h). Khi vat la nam gan hop T
+// (<= SIDE_PREF_REACH_MM doc tuyen) va ca 2 cung deu kha thi -> chon phia uu tien NGAY (khong cho mau moi, khong chon theo khe lon hon). Vat gan T14..T17 van co the doi tuyen (R1..R4) khi het cho.
+#ifndef SIDE_PREF
+#define SIDE_PREF             1
+#endif
+#define SIDE_PREF_REACH_MM    400.0f
+
 #ifndef LANE_FIT
 #define LANE_FIT              0
 #endif

@@ -100,7 +100,11 @@ inline Trace run(Brain &br, const std::vector<Box> &boxes, const Options &o = Op
     Pose p;   // tu the THAT (cam bien, cham hop)
     Pose e;   // tu the odometry xe TIN (bo dieu khien dung cai nay); trung p khi odoDriftDegPerM = 0
     float wl = 0, wr = 0;
-    const float dt = 0.01f, lag = 0.12f;
+    
+#ifndef SIM_LAG
+#define SIM_LAG 0.12f   // do tre dap ung toc do banh (s); log that 2/12: banh trong giam toc ~0,5 s (troi theo da) -> thu SIM_LAG=0.4..0.5
+#endif
+    const float dt = 0.01f, lag = SIM_LAG;
     uint32_t now = 1000;
     if (o.route) o.route->idx = 0;
 #ifndef SIM_OLD_CORE

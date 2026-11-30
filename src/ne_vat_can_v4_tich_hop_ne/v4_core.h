@@ -245,6 +245,16 @@ public:
     bool locDone = false;               // V4: da qua doan dau (LOC_UNTIL_S_MM): dong bang dich vi tri (dx, dy)
     bool vigil = false;
     uint8_t reroutes = 0; int8_t detCur = -1;
+    // V4 tich hop ne: UU TIEN phia ne theo hop T gan vat (v4_route.h: SIDE_PREF_S / V = s tren tuyen chinh cua hop, +1 trai / -1 phai = phia XA hop do, de con quay lai tuyen).
+    // Chi dung tren tuyen chinh (khong dung khi dang di tuyen du phong) va khi vat cach hop <= SIDE_PREF_REACH_MM doc tuyen.
+    const int16_t *prefS = nullptr; const int8_t *prefV = nullptr; int prefN = 0;
+    void setSidePref(const int16_t *s, const int8_t *v, int n) { prefS = s; prefV = v; prefN = n; }
+    int sidePref(float s) const {
+        if (!prefN || detCur >= 0) return 0;
+        int best = 0; float bd = SIDE_PREF_REACH_MM;
+        for (int i = 0; i < prefN; ++i) { const float d = fabsf(s - prefS[i]); if (d <= bd) { bd = d; best = prefV[i]; } }
+        return best;
+    }
     void setDetours(const DetourPath *d, int n, float sx, float sy, float sh) { dets = d; detN = n; dsx = sx; dsy = sy; dsh = sh; dCos = Ne::fcos(sh); dSin = Ne::fsin(sh); }
     bool observe = false;   // day tay (motor tat): khong dung, khong om cua, chi danh gia + ghi log
     bool autoSteer = V4_AUTO_STEER != 0;   // false: chi ghi phia du dinh, dung truoc vat (LOG_ONLY). Firmware: theo GEOM_MEASURED
@@ -1204,14 +1214,20 @@ private:
     void choose(const Pose &p, uint32_t now) {
         const Cand &L = res[1], &R = res[2];
         pick = 0; checkKind = 0; nChecks = iCheck = 0; checkOk = true;
-        const bool tie = L.ok && R.ok && fabsf(fminf(L.gU, 200) - fminf(R.gU, 200)) < 10;
-        if (L.ok && R.ok) pick = tie ? tieBreak() : fminf(L.gU, 200) > fminf(R.gU, 200) ? +1 : -1;
-#if TIE_NEED
-        // V4 tich hop ne (hoc tu day tay): ca 2 cung deu kha thi -> ne phia MEP GAN hon (lech it hon, it dung hop canh tuyen), khong chon theo khe lon hon
-        // (cung rong hon luon co khe lon hon). Chi khi 2 phia chenh nhau >= TIE_NEED_MM; con lai giu luat cu.
-        if (L.ok && R.ok && fabsf(needL - needR) >= TIE_NEED_MM) pick = needL < needR ? +1 : -1;
+        const bool both = L.ok && R.ok;
+        int pf = 0;   // V4 tich hop ne: uu tien phia ne theo hop T gan vat (xem SIDE_PREF); chi khi ca 2 cung deu kha thi
+#if SIDE_PREF
+        if (both) pf = sidePref(p.x + CAR_FRONT_MM + obsDist);
 #endif
-        else if (L.ok) pick = +1;
+        const bool tie = both && !pf && fabsf(fminf(L.gU, 200) - fminf(R.gU, 200)) < 10;
+        if (both) {
+            pick = tie ? tieBreak() : fminf(L.gU, 200) > fminf(R.gU, 200) ? +1 : -1;
+#if TIE_NEED
+            // thu nghiem (tat): ne phia MEP GAN hon; chi khi 2 phia chenh nhau >= TIE_NEED_MM
+            if (fabsf(needL - needR) >= TIE_NEED_MM) pick = needL < needR ? +1 : -1;
+#endif
+            if (pf) pick = pf;
+        } else if (L.ok) pick = +1;
         else if (R.ok) pick = -1;
         if (tie && obsDist <= commitMmNow() && closeEvidence) {
             // 2 cung ngang nhau (J9 / J10 chua phan biet duoc vat lech ben nao): cho mau moi (J8 / J11 thay vat khi lai gan)
