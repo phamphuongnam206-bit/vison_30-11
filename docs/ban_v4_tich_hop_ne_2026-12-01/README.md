@@ -36,3 +36,6 @@ Nạp lại: `pio run -e ne_vat_can_v4_loc -t upload`, hoặc `openocd -f interf
 ## Còn lỗi
 - `TOO_CLOSE` ở góc hộp trong map khi xe đã lệch (K=01: J9 coi hộp ở góc T11 là vật lạ) → xe giữ, không lùi, không xoay.
 - Quệt T11 / T12 / vạch vùng cấm lúc chạy tự động (nguyên nhân chính: cắt cua, xem trên).
+
+## Phát triển tiếp ở đâu
+Bản này (commit `c43d9c0`) là **bản lưu**. Phát triển tiếp ở `src/ne_vat_can_v4_tich_hop_ne/` (env `ne_vat_can_v4_ne`, `ne_vat_can_v4_ne_cua`, `ne_vat_can_v4_ne_thang`), bản sao y hệt V4 lúc lưu. Bản đồ code mọi phiên bản: `docs/CODE_NE_VAT_CAN.md`.
