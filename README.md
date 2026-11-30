@@ -15,6 +15,20 @@
 | Mô phỏng, chỉnh tham số và theo dõi lộ trình | [Sa bàn](tools/web/sa_ban.html) | Cùng firmware lộ trình khi dùng với xe thật |
 | Lái thủ công bằng W/A/S/D (trang cũ; Universal Monitor cũng có panel lái) | [Lái tay](tools/web/dieu_khien.html) | `dieu_khien_web` |
 
+## Code né vật cản: V1 → V5 (mỗi bản là code về cái gì)
+Xe 2 bánh chạy từ START qua sa bàn có 13 hộp cố định (T1–T13), 4 hộp ở vị trí ngẫu nhiên (T14–T17) và một vật lạ gần cuối; mũi xe phải qua vạch đích, không chạm hộp, không dừng giữa chừng. Code né vật cản được làm qua nhiều bản. **Bản đã chạy được trên xe được giữ nguyên** (commit + tag) để so sánh và làm dự phòng; bản mới là bản sao của bản trước rồi sửa tiếp.
+
+| Bản | Thư mục | Env (`pio run -e <env> -t upload`) | Là code về cái gì | Trạng thái |
+|---|---|---|---|---|
+| **V1** | `src/ne_vat_can*.cpp`, `*.h` | `ne_vat_can` | Bản đầu. Bám lộ trình đẩy tay (73 điểm); thấy vật cách 15–18 cm thì ôm cua sang làn né rồi quay về đường cũ; vật thứ 2 thì rẽ phải luôn. **Không biết bản đồ**: hộp có sẵn trong map cũng bị coi là vật cản. Vật quá gần / né quá lâu / kẹt bánh → dừng hẳn | Giữ nguyên, chạy tốt |
+| **V2** | `src/ne_vat_can_v2/` | `ne_vat_can_v2`, `ne_vat_can_v2_thang` | **Biết bản đồ**: hộp có trong map thì không né, chỉ né **vật lạ**; trước khi đánh lái tính 2 cung né (trái / phải) xem cung nào còn chỗ. Có chế độ đẩy tay (PUSH) để ghi log. Hết chỗ → dừng | Giữ nguyên |
+| **V3** | `src/ne_vat_can_v3/` | `ne_vat_can_v3`, `_loc`, `_thang` | V2 + **không dừng hẳn** (giữ xe, tự chạy lại khi vật biến mất) + tự lái + **vùng cảnh giác** cuối sân (chạy chậm, nhìn xa) + **đổi tuyến** R1–R4 khi vật lạ chắn hành lang ở T14–T17 | **Đóng băng**, chạy khá tốt trên xe (30/11) |
+| **V4** | `src/ne_vat_can_v4/` | `ne_vat_can_v4`, `_loc`, `_thang` | Bản sao V3 + lộ trình mới (đẩy tay 1/12), bỏ qua vật nằm sau vạch, định vị nhẹ theo map (LOC) kèm đặt 0 cảm biến lúc đứng chờ ở START, log chẩn đoán | Bản lưu, đã nạp 1–2/12 |
+| **V4 né** ("V4 tích hợp né") | `src/ne_vat_can_v4_tich_hop_ne/` | `ne_vat_can_v4_ne`, `ne_vat_can_v4_ne_thang` | V4 + chỉnh né rút ra từ log và đẩy tay: **phía né ưu tiên theo từng hộp** (`SIDE_PREF`), cua gắt trước T11 bám kịp hơn (`HOLD_MAX` 0,45) | **Đóng băng**, chạy khá trên xe (2/12) |
+| **V5** | `src/ne_vat_can_v5/` | `ne_vat_can_v5` (+ `_cd`, `_cu`, `_giu`, `_thang`) | V4 né + bộ lái bù hệ số 2 bánh (sửa cắt cua) + **không dừng vì vật cản** (chỉ dừng khi tới đích hoặc xe lỗi; hết chỗ né thì bò, rẽ gắt, có thể quệt) + né nhẹ + đổi tuyến cho vật lạ ở T14–T17 | **Đang phát triển**; mới chạy mô phỏng, chưa nạp xe |
+
+`_thang` = không dùng map, đi thẳng 100 cm rồi né (thử né 1 vật); `_loc` = bật định vị nhẹ theo map. Công cụ: `do_map` (đẩy xe bằng tay để ghi lộ trình), `tools/route_tool.py` (đổi log thành lộ trình cho mọi bản, tự lưu map cũ vào `docs/map_*`). **Đọc tiếp: [docs/CODE_NE_VAT_CAN.md](docs/CODE_NE_VAT_CAN.md)** (bản đồ code, cách đọc log, những điều đã biết) và `README.md` trong thư mục từng bản.
+
 ## Bắt đầu
 1. Mở thư mục **NhungProject** chứa `platformio.ini` trong VS Code.
 2. Cài extension PlatformIO IDE nếu chưa có.

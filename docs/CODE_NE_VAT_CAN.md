@@ -6,6 +6,21 @@ Dành cho người mới mở dự án: mỗi phiên bản nằm ở đâu, dùn
 Xe 2 bánh (STM32F103C8T6 Blue Pill, 4 cảm biến khoảng cách VL53, encoder, gyro) chạy từ START tới vạch đích trên sa bàn có 13 hộp cố định (T1–T13), 4 hộp ở vị trí ngẫu nhiên (T14–T17, `include/map_config.h`), vùng cấm (x 600–1200, y 0–600) và **một vật lạ** chưa biết gần cuối. Mũi xe phải qua vạch y = 0 (x 1200–1800). Xe chỉ đi tiến (không lùi, không xoay tại chỗ), không được dừng giữa chừng và không được chạm hộp / vạch cấm. Tọa độ sa bàn (mm): START (300, −65), hướng 90° = đi lên (+y).
 
 ## 2. Các phiên bản (từ cũ đến mới)
+
+### 2.1 Mỗi bản là code về cái gì (đọc nhanh)
+Bản nào cũng làm một việc: đưa xe từ START tới vạch đích và né vật. Khác nhau ở **biết bao nhiêu về sân** và **làm gì khi hết chỗ né**. Đường tiến hóa: V1 (không biết sân) → V2 (biết map, đánh giá 2 cung) → V3 (không dừng hẳn, đổi tuyến) → V4 (lộ trình mới, định vị nhẹ) → V4 né (phía né ưu tiên) → V5 (bộ lái đúng với xe thật, không dừng vì vật cản).
+
+- **V1 `ne_vat_can` — bản đầu.** Bám lộ trình đẩy tay 73 điểm (`ROUTE_ENABLE 1`) hoặc đi thẳng. Máy trạng thái `STRAIGHT → OUT` (ôm cua sang làn né) `→ BACK` (về đường cũ) `→ TURN → FINAL`. Thấy vật thẳng trước mũi 15–18 cm thì né sang phía thoáng hơn; vật thứ 2 thì không né nữa mà rẽ phải luôn. **Không biết bản đồ**: hộp cố định cũng bị coi là vật cản (mô phỏng: né nhầm hộp 3 rồi dừng). Vật quá gần, né quá lâu, kẹt bánh, mất ToF → dừng hẳn.
+- **V2 `ne_vat_can_v2` — biết bản đồ.** So 4 tia VL53 với map (13 hộp cố định + 4 vị trí ngẫu nhiên + vùng cấm): số đo khớp map = hộp đã biết, không né; ngắn hơn map dự kiến = **vật lạ**, mới né. Trước khi đánh lái tính **2 cung né (trái / phải)** bằng hình học thân xe rồi chọn cung còn chỗ; hết chỗ → dừng `NO_ROOM`. Vì kích thước xe chưa đo nên mặc định `LOG_ONLY` (phanh, dừng trước vật, chỉ ghi phía sẽ né); chỉ khi `GEOM_MEASURED 1` mới tự lái. Có chế độ **đẩy tay (PUSH)**: motor tắt, người đẩy xe dọc lộ trình, bộ não chỉ đánh giá và ghi log.
+- **V3 `ne_vat_can_v3` — không dừng hẳn + chiến thuật cuối sân.** (1) Hết chỗ / vật quá gần chỉ **giữ xe** (`STOP_BEFORE`), sau 1,5 s thử khe nhỏ hơn (`RELAX`), tự chạy lại khi vật biến mất; (2) tự lái bật; (3) **vùng cảnh giác** từ x ≥ 900 (gần T12 / T14): chạy chậm hơn, nhìn xa hơn, ôm cua sớm; (4) **đổi tuyến** R1–R4: vật lạ chắn tuyến chính ở cuối sân thì sang hành lang phải (x ≈ 1600) rồi qua vạch; (5) định vị nhẹ theo map (LOC) có sẵn nhưng tắt (env `_loc` bật); (6) tốc độ 1500 CPS, hạ cả 2 bánh khi một bánh chạm trần PWM. Chạy khá tốt trên xe 30/11 → **đóng băng**.
+- **V4 `ne_vat_can_v4` — bản sao V3, sửa theo log thật 1–2/12.** Lộ trình mới (đẩy tay 1/12, 117 điểm, tối ưu khe với hộp); vật nằm **sau vạch** không còn bị coi là vật chắn (xe dừng khi mũi qua vạch, `GOAL_EXTRA_MM`); LOC kèm **đặt 0 cảm biến lúc đứng chờ ở START** (VL53 đo dài hơn map ~25 mm; env `_loc`); `ESC_TURN` (hộp đã biết ở góc trước mũi → bò + rẽ gắt thay vì đứng); log chẩn đoán (`LOC`, `CAL`, `NOPATH`, `TOO_CLOSE`); `sin` / `cos` / `atan2` gọn (bớt ~4 KB flash). `ne_vat_can_v4_loc` đã nạp và chạy thật → **bản lưu**.
+- **V4 tích hợp né `ne_vat_can_v4_tich_hop_ne` ("V4 né vật cản") — V4 + chỉnh né rút ra từ log và đẩy tay.** Mỗi hộp T có **phía né ưu tiên** (`SIDE_PREF`: phía xa hộp đó, để còn quay về tuyến); `HOLD_MAX` 0,45 để cua gắt trước T11 bám kịp; kiểu né học từ người đẩy tay (thử nghiệm, tắt). Chạy khá trên xe 2/12 → **đóng băng**; là bản dự phòng khi V5 chưa kiểm xe.
+- **V5 `ne_vat_can_v5` — đang phát triển, chưa nạp xe.** Bản sao V4 né, sửa 3 vấn đề đo được từ log 2/12: (1) xe **cắt cua** rồi văng (xe thật chỉ tạo ~55 % chênh tốc độ 2 bánh, trễ 0,22 s) → bộ lái bù hệ số + dự báo hướng + tự thích nghi; (2) **đứng lại ở T5 / chờ ở T11** khi đặt START lệch → hộp trong map ở vùng T1–T13 có dung sai, chỉ né nhẹ; (3) yêu cầu **không dừng vì vật cản** (`NO_STOP`: chỉ dừng khi tới đích hoặc xe lỗi; hết chỗ né thì bò + rẽ gắt, có thể quệt vật; env `_giu` giữ xe như cũ). Thêm đổi tuyến cho vật lạ ở T14–T17 (4 ca + lưới 56 ô cuối sân trong mô phỏng) và lộ trình tạo từ log bằng `tools/route_tool.py`.
+- **`do_map` — công cụ, không phải bản né.** Đẩy xe bằng tay, in lộ trình `#MAPPT` để làm file `*_route.h`.
+
+Mỗi thư mục bản có `README.md` riêng; mô tả ngắn cũng nằm ở `README.md` gốc (mục "Code né vật cản"). Khi tạo bản mới hoặc đóng băng một bản, sửa trạng thái ở cả ba nơi.
+
+### 2.2 Mã nguồn, env, trạng thái
 | Phiên bản | Mã nguồn | Env (`pio run -e <env> -t upload`) | Trạng thái |
 |---|---|---|---|
 | `ne_vat_can` (bản đầu) | `src/ne_vat_can.cpp`, `ne_vat_can_core.h`, `ne_vat_can_config.h`, `ne_vat_can_route.h` | `ne_vat_can` | **Giữ nguyên**, chạy tốt trên xe (commit `d42ea39`, lộ trình đẩy tay 73 điểm) |
@@ -22,7 +37,7 @@ Quy tắc làm việc: bản đã chạy tốt trên xe thì **commit + tag rồ
 
 Tên file / env của bản "tích hợp né" cố ý ngắn (`ne_vat_can_v4_ne`) vì dòng `#HELLO` / `#ID` tối đa 120 ký tự; thư mục để tên dài cho dễ tìm.
 
-## 3. Trong mỗi phiên bản V2 / V3 / V4 có gì (V4 là ví dụ)
+## 3. Trong mỗi phiên bản V2 … V5 có gì (V4 là ví dụ; V1 là các file `src/ne_vat_can*.{cpp,h}`)
 | File | Làm gì |
 |---|---|
 | `ne_vat_can_v4*.cpp` | Phần cứng + máy trạng thái: động cơ, encoder, gyro (MPU), 4 VL53, SW1, LED, đọc lệnh `$GO $PUSH $STOP ...`, vòng điều khiển, gửi `#RC` / `#EVT` (telemetry `src/telemetry/universal_telemetry.h`) |
@@ -54,4 +69,4 @@ Sự kiện `#EVT`: `OBS` (thấy vật lạ), `DECIDE`, `STOP_BEFORE` (giữ xe
 - Đã thử và bỏ ở V4 / V4 tích hợp né: phình hộp khi phân loại, né nhẹ bằng 4 tia (`NUDGE_*`), `ZONE_A_REACTIVE`, LOC chỉ ở đoạn đầu. **V5 đưa lại** né nhẹ + `ZONE_A_REACTIVE` (đã sửa: vùng T1–T13 chỉ nhận hộp trong map theo dung sai 120 / 140 mm, né nhẹ TẮT trong vùng cảnh giác và trên tuyến dự phòng) và LOC chỉ sau 60 mm đầu; xem `src/ne_vat_can_v5/README.md`.
 - Phép đếm chạm trong mô phỏng phải dùng khe ≤ 0 (phép cũ `< 0` bỏ sót ca xe đè lên hộp).
 - **Chưa đo**: kích thước xe (mũi / đuôi → trục bánh, mép trái / phải, rộng cơ sở) và vị trí 4 mắt VL53 → `CAR_*`, `TRACK_MM`, `TOF_MOUNT_*`, `TOF_ZERO_MM` vẫn là giả định (`GEOM_MEASURED` 0). Đẩy tay không chạm dù tính ra khe 0 mm: mô hình xe có vẻ rộng hơn xe thật.
-- Flash: mọi env V3 / V4 đặt `board_upload.maximum_size = 65536` (dùng cả trang 62–63); V4 tích hợp né 61776 B (94,3 %).
+- Flash: mọi env V3 / V4 đặt `board_upload.maximum_size = 65536` (dùng cả trang 62–63); V4 61352 B (93,6 %), V4 tích hợp né 61992 B (94,6 %), V5 chính 64844 B (98,9 %).

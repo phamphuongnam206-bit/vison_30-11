@@ -1,14 +1,18 @@
-// ne_vat_can_v4.cpp: FIRMWARE V4 (env ne_vat_can_v4) = BAN SAO V3 (commit a6ba9f5, tag ne-vat-can-v3-chay-tot-2026-11-30; V3 DONG BANG). Moi phat trien tiep nam o day.
-//   (trai / phai) truoc khi danh lai; vat co trong map (13 hop + 4 vi tri ngau nhien + vung cam) thi khong coi la vat la.
-// Logic V3: src/ne_vat_can_v4/v4_core.h (+ v4_config.h, v4_map.h, v4_route.h). Ban cu (ne_vat_can.cpp) giu nguyen.
+// ne_vat_can_v4.cpp: FIRMWARE V4 (env ne_vat_can_v4, _loc, _loc_cua, _thang) = BAN SAO V3 (commit a6ba9f5, tag ne-vat-can-v3-chay-tot-2026-11-30; V3 DONG BANG) sua theo log that 1-2/12.
+//   TRANG THAI: BAN LUU (commit c43d9c0, tag ne-vat-can-v4-2026-12-01; env ne_vat_can_v4_loc da nap va chay that). KHONG sua logic nua; phat trien tiep: src/ne_vat_can_v5/.
+//   Bam lo trinh day tay, gap vat LA (khong co trong map) -> danh gia 2 cung (trai / phai) truoc khi danh lai; vat co trong map (13 hop + 4 vi tri ngau nhien + vung cam)
+//   thi khong coi la vat la. Het cho ne thi GIU xe (khong dung han), chay lai khi vat bien mat; vung canh giac cuoi san + doi tuyen R1..R4 (v4_detour.h).
+//   Khac V3: lo trinh moi (day tay 1/12), vat SAU vach bi bo qua (GOAL_EXTRA_MM), dinh vi nhe theo map LOC (env _loc, kem dat 0 cam bien luc dung o START), ESC_TURN,
+//   log chan doan (LOC, CAL, NOPATH, TOO_CLOSE). Mo ta tung ban V1..V5: docs/CODE_NE_VAT_CAN.md (muc 2.1).
+// Logic V4: src/ne_vat_can_v4/v4_core.h (+ v4_config.h, v4_map.h, v4_route.h, v4_detour.h). Ban cu (ne_vat_can.cpp) giu nguyen.
 //
 // LOG_ONLY / AUTO_STEER: GEOM_MEASURED (v4_config.h) = 0 -> LOG_ONLY: xe phanh va DUNG truoc vat, chi ghi phia se ne
 //   (#EVT SIDE_L / SIDE_R, AVOID_PLAN). GEOM_MEASURED = 1 (sau khi DO kich thuoc xe + vi tri VL53) -> AUTO_STEER: tu danh lai.
 //   Moi lan chay xe bao #EVT,<ms>,V4_MODE,<AUTO_STEER|LOG_ONLY|PUSH>.
-// CHE DO DAY TAY (PUSH): motor TAT, nguoi day xe doc lo trinh, V3 chi danh gia + ghi log.
+// CHE DO DAY TAY (PUSH): motor TAT, nguoi day xe doc lo trinh, V4 chi danh gia + ghi log.
 //   Bat dau: giu SW1 >= 1 s luc READY / STOP (bat dau khi nha), hoac lenh $PUSH. Bam SW1 ngan / $GO = chay that.
 //   Ket thuc: bam SW1 (STOP) hoac toi dich (GOAL). Dang chay bam SW1 = dung ngay. LED nhay 4 Hz; #RC cot cuoi = PUSH.
-// #EVT cua V3: OBS (thay vat la), STAY (vat chan tuyen, o lai tuyen), SIDE_L / SIDE_R (phia chon), AVOID_PLAN (ke hoach ne),
+// #EVT cua V4: OBS (thay vat la), STAY (vat chan tuyen, o lai tuyen), SIDE_L / SIDE_R (phia chon), AVOID_PLAN (ke hoach ne),
 //   DECIDE (chua co cung kha thi: cham + phanh), STOP_BEFORE (dung truoc vat), RESUME, OBS_GONE (vat bien mat),
 //   REJOIN_AT (vao lai tuyen), TOO_CLOSE (qua gan), V4_MODE, STEP_US (thoi gian brain.step moi lan chay), MAP (so hop trong map).
 //   Su kien co diem kem them " @mx;my" = toa do sa ban.

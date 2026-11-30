@@ -1,6 +1,8 @@
 # V4 tích hợp né (`ne_vat_can_v4_tich_hop_ne`)
 
-**Đây là nơi phát triển tiếp của firmware né vật cản.** Bắt đầu là bản sao y hệt V4 (`src/ne_vat_can_v4/`, commit `c43d9c0`, tag `ne-vat-can-v4-2026-12-01`); V4 và V3 (`src/ne_vat_can_v3/`) giữ nguyên, không sửa.
+**Trạng thái: ĐÓNG BĂNG, đã nạp, chạy khá trên xe (2/12)** — commit `0c22687`, tag `ne-vat-can-v4-ne-chay-kha-2026-12-02`, ghi chú và firmware `docs/ban_v4_tich_hop_ne_chay_kha_2026-12-02/`. Không sửa logic; phát triển tiếp ở **V5** (`src/ne_vat_can_v5/`). Bản đồ mọi phiên bản: [docs/CODE_NE_VAT_CAN.md](../../docs/CODE_NE_VAT_CAN.md). Đây là "V4 né vật cản".
+
+Bắt đầu là bản sao y hệt V4 (`src/ne_vat_can_v4/`, commit `c43d9c0`, tag `ne-vat-can-v4-2026-12-01`); V4 và V3 (`src/ne_vat_can_v3/`) cũng giữ nguyên, không sửa.
 
 Mục tiêu của bản này: giảm **cắt cua** (xe tự chạy cắt vào trong khúc cua 14–28 mm) và tích hợp **kiểu né** học từ người đẩy tay (khi gặp một vật: lệch sớm hay muộn, lệch bao nhiêu, quay về tuyến ra sao).
 
@@ -33,18 +35,17 @@ Tên file header vẫn là `v4_*.h` (giống V4) để dùng lại các test `te
 ## Env
 | Env | Nội dung | Flash |
 |---|---|---|
-| `ne_vat_can_v4_ne` | **Chính**: LOC bật + đặt 0 cảm biến lúc đứng chờ ở START + `HOLD_MAX` 0,45 + `SIDE_PREF`. (Xe đang chạy bản nạp trước với `FF_STRAIGHT` 0,3, cần nạp lại.) | 61992 B (94,6 %) |
+| `ne_vat_can_v4_ne` | **Chính**: LOC bật + đặt 0 cảm biến lúc đứng chờ ở START + `HOLD_MAX` 0,45 + `SIDE_PREF` (`FF_STRAIGHT` 0,5). Đã nạp, chạy khá 2/12 | 61992 B (94,6 %) |
 | `ne_vat_can_v4_ne_thang` | Không map, đi thẳng 100 cm rồi né — để thử né 1 vật | 59384 B (90,6 %) |
 
 Nạp: `pio run -e ne_vat_can_v4_ne -t upload`. Test: `python tools/run_host_tests.py --no-web` (có vòng test "V4 tích hợp né").
 
 ## Quy ước làm việc
-- Mọi thay đổi mới vào thư mục này. **Không** sửa `src/ne_vat_can_v3/`, `src/ne_vat_can_v4/` và các env của chúng (đã chạy thật).
-- Mỗi thay đổi hành vi: có test mô phỏng, rồi nạp xe từng thay đổi một (V3 lần đầu chạy tệ vì đổi nhiều thứ cùng lúc).
-- Khi một bản chạy tốt trên xe thật: commit + tag + thêm `docs/ban_<tên>_<ngày>/README.md`.
+- **Không sửa logic ở đây** (đã chạy khá trên xe, đóng băng) và không sửa `src/ne_vat_can_v3/`, `src/ne_vat_can_v4/`. Mọi thay đổi mới vào `src/ne_vat_can_v5/`.
+- Chỉ DỮ LIỆU sân (lộ trình, bảng `SIDE_PREF`) được cập nhật khi người dùng báo "đây là map mới" (`tools/route_tool.py --all`, tự lưu map cũ).
+- Mỗi thay đổi hành vi ở bản mới: có test mô phỏng, rồi nạp xe từng thay đổi một (V3 lần đầu chạy tệ vì đổi nhiều thứ cùng lúc).
 
-## Việc đang chờ
-1. Dữ liệu đẩy tay né 1 vật (nạp `ne_vat_can_v4_ne_thang`, vào PUSH, nhắm vào mép trái / mép phải / giữa vật, ghi vị trí vật bằng thước) → chỉnh các tham số né (`COMMIT_MM`, `EVAL_MM`, `AVOID_*`, `REJOIN_LOOKAHEAD_MM`, `HUG_WIDTH_MM` ...).
-2. Nạp lại `ne_vat_can_v4_ne` (bản mới, `FF_STRAIGHT` 0,5): hold ở T11 có ngắn lại không (`HOLD_MAX` 0,45).
-3. Chạy sân thật: xin `#RC` + `#EVT` (`CAL`, `LOC`, `TOO_CLOSE`, `NOPATH`), ghi vật nào bị chạm.
-4. Đo kích thước xe và vị trí 4 mắt VL53, điền `v4_config.h`, đặt `GEOM_MEASURED` 1.
+## Việc còn mở (làm ở V5)
+1. Dữ liệu đẩy tay né 1 vật (nạp `ne_vat_can_v5_thang`, vào PUSH, nhắm vào mép trái / mép phải / giữa vật, ghi vị trí vật bằng thước) → chỉnh các tham số né.
+2. Chạy sân thật: xin `#RC` + `#EVT` (`CAL`, `LOC`, `TOO_CLOSE`, `NOPATH`), ghi vật nào bị chạm.
+3. Đo kích thước xe và vị trí 4 mắt VL53, điền `v5_config.h`, đặt `GEOM_MEASURED` 1.
