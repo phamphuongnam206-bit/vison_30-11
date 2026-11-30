@@ -1,6 +1,6 @@
 # V4 tích hợp né (`ne_vat_can_v4_tich_hop_ne`)
 
-**Đây là nơi phát triển tiếp của firmware né vật cản.** Bắt đầu là bản sao y hệt V4 (`src/ne_vat_can_v4/`, commit `c43d9c0`, tag `ne-vat-can-v4-tich-hop-ne-2026-12-01`); V4 và V3 (`src/ne_vat_can_v3/`) giữ nguyên, không sửa.
+**Đây là nơi phát triển tiếp của firmware né vật cản.** Bắt đầu là bản sao y hệt V4 (`src/ne_vat_can_v4/`, commit `c43d9c0`, tag `ne-vat-can-v4-2026-12-01`); V4 và V3 (`src/ne_vat_can_v3/`) giữ nguyên, không sửa.
 
 Mục tiêu của bản này: tích hợp **kiểu né** học từ người đẩy tay (khi gặp một vật: lệch sớm hay muộn, lệch bao nhiêu, quay về tuyến ra sao, cho mượt) và giảm **cắt cua** (xe tự chạy cắt vào trong khúc cua 14–28 mm).
 

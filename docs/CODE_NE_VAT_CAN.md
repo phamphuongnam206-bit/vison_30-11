@@ -11,7 +11,7 @@ Xe 2 bánh (STM32F103C8T6 Blue Pill, 4 cảm biến khoảng cách VL53, encoder
 | `ne_vat_can` (bản đầu) | `src/ne_vat_can.cpp`, `ne_vat_can_core.h`, `ne_vat_can_config.h`, `ne_vat_can_route.h` | `ne_vat_can` | **Giữ nguyên**, chạy tốt trên xe (commit `d42ea39`, lộ trình đẩy tay 73 điểm) |
 | V2 | `src/ne_vat_can_v2/` | `ne_vat_can_v2`, `ne_vat_can_v2_thang` | Giữ nguyên. Đánh giá 2 cung, chế độ LOG_ONLY, đẩy tay (PUSH), đi thẳng 100 cm |
 | V3 | `src/ne_vat_can_v3/` | `ne_vat_can_v3`, `ne_vat_can_v3_loc`, `ne_vat_can_v3_thang` | **ĐÓNG BĂNG, đã nạp, chạy khá tốt** (commit `a6ba9f5`, tag `ne-vat-can-v3-chay-tot-2026-11-30`, ghi chú `docs/ban_v3_chay_tot_2026-11-30/`). Không sửa nữa |
-| V4 | `src/ne_vat_can_v4/` | `ne_vat_can_v4`, `ne_vat_can_v4_loc`, `ne_vat_can_v4_loc_cua`, `ne_vat_can_v4_thang` | **Bản lưu** (commit `c43d9c0`, tag `ne-vat-can-v4-tich-hop-ne-2026-12-01`, ghi chú `docs/ban_v4_tich_hop_ne_2026-12-01/`). `ne_vat_can_v4_loc` đã nạp và chạy thật. Không sửa nữa |
+| V4 | `src/ne_vat_can_v4/` | `ne_vat_can_v4`, `ne_vat_can_v4_loc`, `ne_vat_can_v4_loc_cua`, `ne_vat_can_v4_thang` | **Bản lưu** (commit `c43d9c0`, tag `ne-vat-can-v4-2026-12-01`, ghi chú `docs/ban_v4_tich_hop_ne_2026-12-01/`). `ne_vat_can_v4_loc` đã nạp và chạy thật. Không sửa nữa |
 | **V4 tích hợp né** | `src/ne_vat_can_v4_tich_hop_ne/` | `ne_vat_can_v4_ne`, `ne_vat_can_v4_ne_cua`, `ne_vat_can_v4_ne_thang` | **Nơi phát triển tiếp.** Bắt đầu là bản sao y hệt V4; nơi tích hợp "kiểu né" học từ đẩy tay và giảm cắt cua |
 | `do_map` | `src/do_map.cpp` | `do_map` | Công cụ: đẩy xe bằng tay, in lộ trình `#MAPPT` để dán vào `*_route.h` |
 

@@ -1,4 +1,4 @@
-# Bản "V4 tích hợp né" (đêm 1 → 2/12/2026)
+# Bản lưu V4 (đêm 1 → 2/12/2026), trước khi tách "V4 tích hợp né" sang `src/ne_vat_can_v4_tich_hop_ne/`
 
 Firmware `ne_vat_can_v4` (`src/ne_vat_can_v4/`). V3 vẫn đóng băng (`docs/ban_v3_chay_tot_2026-11-30/`, tag `ne-vat-can-v3-chay-tot-2026-11-30`). Mọi phát triển tiếp theo vào V4.
 

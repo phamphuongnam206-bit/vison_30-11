@@ -1,4 +1,4 @@
-// ne_vat_can_v4_ne.cpp: FIRMWARE "V4 TICH HOP NE" (env ne_vat_can_v4_ne) = BAN SAO V4 (commit c43d9c0, tag ne-vat-can-v4-tich-hop-ne-2026-12-01; V4 va V3 giu nguyen).
+// ne_vat_can_v4_ne.cpp: FIRMWARE "V4 TICH HOP NE" (env ne_vat_can_v4_ne) = BAN SAO V4 (commit c43d9c0, tag ne-vat-can-v4-2026-12-01; V4 va V3 giu nguyen).
 //   Noi TICH HOP kieu ne hoc duoc tu day tay (ne 1 vat: lech som hay muon, lech bao nhieu, quay ve tuyen ra sao) + giam cat cua. Ten file / env ngan vi dong #HELLO toi da 120 ky tu.
 //   (trai / phai) truoc khi danh lai; vat co trong map (13 hop + 4 vi tri ngau nhien + vung cam) thi khong coi la vat la.
 // Logic: src/ne_vat_can_v4_tich_hop_ne/v4_core.h (+ v4_config.h, v4_map.h, v4_route.h). Ban cu (ne_vat_can.cpp) giu nguyen.
