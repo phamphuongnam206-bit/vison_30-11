@@ -9,6 +9,10 @@
 //          chan ngay), giam toc khi vat < TOF_SLOW_MM (#RC flags BLOCK / SLOW); -1 / -2 khong phai duong trong;
 //          banh duoc cap PWM ma khong quay 0,8 s thi dung han (STALL), nha phim de mo lai;
 //          vong lap bi treo > 100 ms thi SysTick cat STBY.
+// DKW_NO_LOCK 1 (env dieu_khien_web, 1/12/2026, yeu cau nguoi dung "lenh web chi phoi het, khong khoa banh"):
+//          BO chan tien / giam toc vi ToF (VL53 van doc + gui web), BO khoa STALL, lenh lai luc dang CALIB -> chay ngay
+//          (huong tu encoder, tu do lai gyro khi xe dung yen 1,5 s). GIU: mat lenh > DEADMAN_MS thi dung (nha phim / rot BLE),
+//          SysTick cat STBY khi vong lap treo. -DDKW_NO_LOCK=0 = ban cu (co khoa).
 //
 // Nap: menu 1_NAP_CODE_XE.bat (muc 2) hoac pio run -e dieu_khien_web -t upload.
 // Baud: platformio.ini [uart] baud (UT_BAUD), giong module Bluetooth BLE.
@@ -32,6 +36,9 @@
 
 #ifndef WEB_BAUD
 #define WEB_BAUD UT_BAUD   // platformio.ini [uart] baud (trung tam)
+#endif
+#ifndef DKW_NO_LOCK
+#define DKW_NO_LOCK 0      // 1: khong khoa banh (xem dau file); env dieu_khien_web dat 1
 #endif
 #ifndef WEB_SEND_MS
 #define WEB_SEND_MS 200    // 5 lan/giay: vua suc BLE
@@ -213,8 +220,10 @@ const char *modeName() { return mode == Mode::Drive ? "DRIVE" : mode == Mode::Ha
 void setTargets(uint32_t now) {
     if (mode != Mode::Drive || stallLatched || now-cmdAt > deadmanMs) { wheels[0].target = wheels[1].target = 0; hold = h; return; }
     int fwd = cmdFwd;
+#if !DKW_NO_LOCK
     blocked = fwd > 0 && blockMm > 0 && Tof::blockAhead(tofCfg, tofS, cmdTurn);
     if (blocked) fwd = 0;
+#endif
     float l = 0, r = 0;
     // banh phai: TARGET_R/TARGET_L (600 -> 548 CPS, gan RIGHT_RATIO 5,520/6,040 = 0,91391)
     const float v = speedCps, kr = targetR/speedCps;
@@ -231,7 +240,9 @@ void setTargets(uint32_t now) {
         l = -cmdTurn*p; r = cmdTurn*p*kr;
         hold = h;
     } else hold = h;
+#if !DKW_NO_LOCK
     if (fwd > 0 && slowF < 1) { l *= slowF; r *= slowF; }  // vat o gan (TOF_SLOW_MM): giam toc dan, khong doi toc do goc
+#endif
     wheels[0].target = l; wheels[1].target = r;
 }
 
@@ -243,7 +254,7 @@ void send(uint32_t now) {
              lroundf(yawRate/Rad*10), wheels[0].applied, wheels[1].applied,
              rangeOf(0, now), rangeOf(1, now), rangeOf(2, now), rangeOf(3, now),
              int(lroundf(wheels[0].ramp)), int(lroundf(wheels[1].ramp)),
-             mode == Mode::Calib ? "CALIB" : stallLatched ? "STALL" : blocked ? "BLOCK" : (cmdFwd > 0 && slowF < 1) ? "SLOW" : note);
+             mode == Mode::Calib ? "CALIB" : stallLatched ? "STALL" : blocked ? "BLOCK" : (!DKW_NO_LOCK && cmdFwd > 0 && slowF < 1) ? "SLOW" : note);
     tx.push(line, true);
 }
 // #TOF,ms, roi moi cam bien (trai cheo, trai thang, phai thang, phai cheo): raw,filtered,status,age_ms,hw
@@ -282,6 +293,15 @@ void control(uint32_t now) {
             mode = Mode::Drive; note = "OK"; hold = h; gyroOk = true; imuLost = false;
             tx.push("#RC_READY\r\n");
         }
+#if DKW_NO_LOCK
+        if (mode == Mode::Calib && (cmdFwd || cmdTurn) && now-cmdAt <= deadmanMs) {
+            // web ra lenh lai luc dang do gyro: chay NGAY, huong tu encoder; dung yen 1,5 s thi tu do lai gyro (nhanh !gyroOk ben duoi)
+            mode = Mode::Drive; note = "NO_GYRO"; hold = h; gyroOk = false; gyroBias = 0; bias = Bias{};
+            tx.push("#WARN,CALIB_SKIPPED\r\n");
+            tx.push("#RC_READY\r\n");
+            return;
+        }
+#endif
         if (mode == Mode::Calib && now-calibAt > 4000 && now-gyroAt > 300) {
             // MPU van im sau 4 s: van cho lai, huong xe tinh bang encoder (kem chinh xac hon gyro).
             mode = Mode::Drive; note = "NO_GYRO"; hold = h; gyroOk = false; gyroBias = 0;
@@ -311,6 +331,7 @@ void control(uint32_t now) {
 
     if (mode == Mode::Hand) { stopAll(); return; }
     setTargets(now);
+#if !DKW_NO_LOCK
     // stall: PWM applied, wheel not turning
     for (int i = 0; i < 2; ++i)
         if (!stallLatched && wheels[i].duty > stallPwm && now-wheels[i].lastTick > stallMs) {
@@ -318,6 +339,7 @@ void control(uint32_t now) {
             tx.push(i ? "#WARN,STALL_R\r\n" : "#WARN,STALL_L\r\n");
         }
     if (stallLatched) { stopAll(); return; }
+#endif
     const int l = wheels[0].output(0, dt, now), r = wheels[1].output(1, dt, now);
     writeMotors(l, r, now);
 }
@@ -399,7 +421,11 @@ void handle(char *s, uint32_t now) {
         cmdFwd = constrain(toInt(f[1]), -1, 1); cmdTurn = constrain(toInt(f[2]), -1, 1); cmdAt = now;
         if (!cmdFwd && !cmdTurn) stallLatched = false;  // keys released: stall guard re-armed
     } else if (!strcmp(f[0], "$MODE") && n >= 2) {
+#if DKW_NO_LOCK
+        if (mode == Mode::Calib) { note = "NO_GYRO"; gyroOk = false; gyroBias = 0; bias = Bias{}; tx.push("#RC_READY\r\n"); }   // bo qua do gyro
+#else
         if (mode == Mode::Calib) { reply("ERR", "CALIB"); return; }
+#endif
         mode = !strcmp(f[1], "HAND") ? Mode::Hand : Mode::Drive;
         cmdFwd = cmdTurn = 0; stallLatched = false; stopAll(); hold = h;
         reply("MODE", modeName());
@@ -450,7 +476,7 @@ void begin() {
     for (uint32_t pin : Shut) lowOut(pin);
     Serial.setRx(PA10); Serial.setTx(PA9); Serial.begin(WEB_BAUD, SERIAL_8N1);
     tx.push("#RC_HELLO,dieu_khien_web\r\n");          // giu cho tools/web/dieu_khien.html
-    UT::begin("DIEU_KHIEN_WEB", "1", "ENC|IMU|TOF4|MOTOR|DRIVE", false);
+    UT::begin("DIEU_KHIEN_WEB", DKW_NO_LOCK ? "1-nolock" : "1", "ENC|IMU|TOF4|MOTOR|DRIVE", false);
     Wire.setSDA(PB7); Wire.setSCL(PB6); Wire.begin(); Wire.setClock(100000);
     if (!initEncoders()) tx.push("#WARN,ENCODER_INIT\r\n");
     if (!initImu() || !writeReg(Wire, mpu, 0x38, 1)) tx.push("#WARN,MPU_INIT\r\n");

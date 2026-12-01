@@ -129,7 +129,16 @@ int main(int argc, char **argv) {
     saved = P;
     kn = buildKnownMap(known, arena, ROUTE_START_X, ROUTE_START_Y, ROUTE_START_DEG * Rad);
     for (const auto &b : StaticMap::FIXED_OBSTACLES) mapBoxes.push_back(fromMap(float(b.x), float(b.y)));
-    for (const auto &b : StaticMap::POSSIBLE_OBSTACLES) mapBoxes.push_back(fromMap(float(b.x), float(b.y)));
+    // SIM_EMPTY="14,16": cac o vat ngau nhien de TRONG tren san mo phong (bo nao van coi ca 4 o la hop da biet, nhu tren xe)
+    const char *empty = getenv("SIM_EMPTY");
+    for (const auto &b : StaticMap::POSSIBLE_OBSTACLES) {
+        char id[8]; snprintf(id, sizeof(id), "%d", b.id);
+        bool skip = false;
+        if (empty) for (const char *q = empty; *q; ) { const char *e = strchr(q, ','); const size_t n = e ? size_t(e - q) : strlen(q);
+            if (n == strlen(id) && !strncmp(q, id, n)) skip = true; q += n + (e ? 1 : 0); }
+        if (!skip) mapBoxes.push_back(fromMap(float(b.x), float(b.y)));
+    }
+    if (empty) std::printf("SIM_EMPTY=%s\n", empty);
     std::printf("NO_STOP=%d ZONE_A_REACTIVE=%d NUDGE_ENABLE=%d LOC_ENABLE=%d ADAPT_COMP=%d\n", NO_STOP, ZONE_A_REACTIVE, NUDGE_ENABLE, LOC_ENABLE, ADAPT_COMP);
 
     // ---- 1. SAN TRONG: khong du cho / khong du du lieu -> khong duoc giu xe ----

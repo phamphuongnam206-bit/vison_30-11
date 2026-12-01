@@ -24,6 +24,8 @@ Dành cho AI (Claude, Codex, ...) mở dự án lần đầu hoặc tiếp tục
 | V4 `ne_vat_can_v4` | Lộ trình mới (1/12), vật sau vạch, LOC + đặt 0 cảm biến lúc chờ, `ESC_TURN`, log chẩn đoán | `_loc` đã nạp 1–2/12; bản lưu |
 | V4 né `ne_vat_can_v4_tich_hop_ne` | `SIDE_PREF` (phía né theo hộp), `HOLD_MAX` 0,45 | chạy khá (2/12); đóng băng, tag `ne-vat-can-v4-ne-chay-kha-2026-12-02` |
 | **V5 `ne_vat_can_v5`** | Bộ lái bù hệ số bánh (`DIFF_COMP`, `ADAPT_COMP`, `YAW_LEAD`), **`NO_STOP`**, né nhẹ 4 tia (`NUDGE`), vùng T1–T13 chỉ né nhẹ (`ZONE_A_REACTIVE`), đổi tuyến T14–T17, `tools/route_tool.py` | **chưa nạp xe**, mới mô phỏng |
+| **V5_SPEED `ne_vat_can_v5_speed`** | Bản sao V5, chỉ đổi `v5_config.h`: `TARGET_L` 2000 CPS (V5 1500; trưa 1/12 nâng từ 1700 theo yêu cầu), `TARGET_R` 1827, `WHEEL_CAP_CPS` 2350, hệ số né / về / cảnh giác nhân 1500/2000; góc J9 / J10 ±10° (số đo người dùng) | **chưa nạp xe**; 2000 CPS chưa kiểm thử mô phỏng (người dùng không cần); ở 1700 + góc 0° PASS hết |
+| **V6 `ne_vat_can_v6`** | Bản sao V5_SPEED + `V6_REPLAY 1`: chạy lại lộ trình đẩy tay, KHÔNG đưa số đo VL53 vào brain (chỉ #RC), LOC tắt, không vùng cảnh giác / đổi tuyến. `V6_ROUTES[]` (v6_route.h) tới 5 lộ trình, hiện có lộ trình TH24 (hộp ô 2 + 4, vẽ trên map), các cặp khác chờ ảnh / log. Chọn: `$ROUTE,<i>` hoặc giữ SW1 ≥ 3 s (LED nhay i+1 lần), event `ROUTE_SEL`. Map sân thật 1/12 `v6_map_san.h` (chỉ V6). Flash 63428 B | **chưa nạp xe**; test `ne_vat_can_v5_nostop` biên dịch được nhưng 2 FAIL (kịch bản vật lạ, V6 không né) |
 
 Vì sao có V5 (đo từ log thật 2/12): xe thật chỉ tạo ~55 % chênh tốc độ 2 bánh, trễ ~0,22 s → cắt cua rồi văng; xe đứng ở T5 / chờ ở T11 khi START lệch (hộp trong map bị coi là vật lạ); người dùng không muốn xe dừng vì vật cản.
 
@@ -31,7 +33,7 @@ Công cụ đã làm: `tools/route_tool.py` (log đẩy tay `#MAPPT` → lộ tr
 
 ## 4. Trạng thái hiện tại
 - Git: nhánh làm việc `wip-v5-local` (local) = `origin/ne-vat-can-v2`. Tag trên GitHub: `ne-vat-can-v3-chay-tot-2026-11-30`, `ne-vat-can-v4-2026-12-01`, `ne-vat-can-v4-ne-chay-kha-2026-12-02`, `ne-vat-can-v4-tich-hop-ne-2026-12-01`.
-- Build: mọi env `ne_vat_can*` build được. Flash (giới hạn 65536 B): V4 61352 B, V4 né 61992 B, **V5 chính 64844 B (chỉ còn 692 B trống: thêm tính năng phải cắt chỗ khác)**.
+- Build: mọi env `ne_vat_can*` build được. Flash (giới hạn 65536 B): V4 61352 B, V4 né 61992 B, **V5 chính 64844 B (chỉ còn 692 B trống: thêm tính năng phải cắt chỗ khác)**, V5_SPEED 64872 B (99,0 %; lệnh nạp `pio run -e ne_vat_can_v5_speed -t upload`; không có test giữ xe, dùng `ne_vat_can_v5_giu` nếu cần).
 - Test: `python tools/run_host_tests.py --no-web` → mọi test V5 PASS (3 mô hình bánh: lý tưởng, xe thật 0,22 s / 0,55, pin đầy 0,22 s / 0,85); chỉ còn **16 lỗi `static_route` có từ trước** (400 / 700 CPS), không liên quan.
 - Số liệu mô phỏng V5 (thân xe bi quan 70/50/55/55, mô hình xe thật): đặt lệch START ±30 mm ±3°: 27 / 27 về đích (giữ xe cũ: 10 / 27), nhưng 20–23 lượt quệt hộp; vật lạ ở T14–T17: 4 / 4 ca và lưới 56 ô cuối sân về đích, 0 chạm; 138 vị trí vật đặt thẳng trên tuyến: 138 / 138 về đích, **chạm 102** (đoạn x < 900: 84 / 84 chạm vì khe giữa hộp hẹp; đoạn cuối 18 / 54).
 
@@ -44,7 +46,7 @@ Công cụ đã làm: `tools/route_tool.py` (log đẩy tay `#MAPPT` → lộ tr
 - Phép đếm chạm trong mô phỏng dùng khe ≤ 0,01 mm (chặt hơn phép `< 0` cũ).
 
 ## 6. Việc kế tiếp (chờ người dùng)
-1. Người dùng nạp thử: nói "NẠP" + env. Đề xuất `ne_vat_can_v5`; dự phòng `ne_vat_can_v5_cd`, `_cu`, `_giu`, `ne_vat_can_v4_ne`. Lệnh: `pio run -e <env> -t upload` (PlatformIO ở `~/.platformio/penv/Scripts/pio.exe`).
+1. Người dùng nạp thử: nói "NẠP" + env. Đề xuất `ne_vat_can_v5`; dự phòng `ne_vat_can_v5_cd`, `ne_vat_can_v5_speed` (nhanh hơn, kiểm pin trước; PWM_MAX 130 có thể chạm trần khi pin yếu), `_cu`, `_giu`, `ne_vat_can_v4_ne`. Lệnh: `pio run -e <env> -t upload` (PlatformIO ở `~/.platformio/penv/Scripts/pio.exe`).
 2. **Khi người dùng báo "đây là map mới" và gửi log đẩy tay (`#MAPPT`)**: chạy `python tools/route_tool.py <log> --gap 28 --write --all` (tự lưu map cũ vào `docs/map_cu_<ngày_giờ>/`); rồi build mọi env của từng bản, `python tools/run_host_tests.py --no-web`, kiểm lại `*_detour.h` và `include/map_config.h`; báo từng bản đã cập nhật chưa. Khôi phục: `python tools/route_tool.py --restore docs/<thư mục>`.
 3. Sau khi có log chạy thật V5: đối chiếu `#RC` / `#EVT` (`ESC`, `FORCED`, `NUDGE`, `REROUTE`, `TOO_CLOSE`, `NOPATH`), chỉnh `v5_config.h`, nạp từng thay đổi một.
 4. Đo kích thước xe + vị trí VL53 rồi điền `v5_config.h`.

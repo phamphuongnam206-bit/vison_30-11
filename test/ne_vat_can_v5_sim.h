@@ -25,7 +25,12 @@
 namespace Sim {
 using namespace Ne;
 struct Box { float cx, cy, half; };      // he toa do luc bam SW1 (x = huong xe luc xuat phat, y trai)
-constexpr float MountX = 45, MountY[4] = {25, 25, -25, -25}, MountDeg[4] = {35.43f, 0, 0, -35.43f}, Zero = 25;
+constexpr float MountX = 45, MountY[4] = {25, 25, -25, -25}, Zero = 25;
+#ifdef SIM_OLD_CORE
+constexpr float MountDeg[4] = {35.43f, 0, 0, -35.43f};
+#else
+static const float (&MountDeg)[4] = TOF_ANGLE_DEG;   // goc tia lay tu config cua ban dang test (V5: 0 do, V5_SPEED: J9 / J10 +-10 do)
+#endif
 
 inline float rayBox(float ox, float oy, float a, const Box &b) {
     const float dx = cosf(a), dy = sinf(a);

@@ -226,10 +226,14 @@ def main():
                    ("ne_vat_can_v5_detour", "Ne vat can V5 (nhu tren + dinh vi nhe theo map), LOC bat", ["-DLOC_ENABLE=1"]),
                    ("ne_vat_can_v5_nostop", "Ne vat can V5 KHONG DUNG (dat lech, odometry troi, vat la tren lo trinh, luoi cuoi san), LOC tat", ["-DLOC_ENABLE=0"]),
                    ("ne_vat_can_v5_nostop", "Ne vat can V5 KHONG DUNG (nhu tren), LOC bat", ["-DLOC_ENABLE=1"]))
-    for name, label, extra in v5_programs:
+    # V5_SPEED (src/ne_vat_can_v5_speed/, ban rieng, 1700 CPS): cung bo test V5, cung 3 mo hinh banh
+    v5_programs = tuple((n, l, e, "src/ne_vat_can_v5") for n, l, e in v5_programs) + \
+        tuple((n, "V5_SPEED: " + l, e, "src/ne_vat_can_v5_speed") for n, l, e in v5_programs if n != "ne_vat_can_v5_host")
+    # (V5_SPEED khong co env giu xe NO_STOP=0: test che do giu xe chi chay cho V5; muon giu xe dung ne_vat_can_v5_giu)
+    for name, label, extra, inc in v5_programs:
         with tempfile.TemporaryDirectory(prefix="ne_vat_can_v5_") as tmp:
             exe = Path(tmp) / (name + (".exe" if os.name == "nt" else ""))
-            code, output = run([str(gpp), "-std=c++17", "-O2", "-Wall", "-DGEOM_MEASURED=1", *extra, "-Isrc/ne_vat_can_v5", "-Iinclude", "-Itest",
+            code, output = run([str(gpp), "-std=c++17", "-O2", "-Wall", "-DGEOM_MEASURED=1", *extra, "-I" + inc, "-Iinclude", "-Itest",
                                 "test/" + name + ".cpp", "-o", str(exe)], root, env, timeout=300)
             if code or "warning:" in output.lower():
                 failures += 1
